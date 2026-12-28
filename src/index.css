@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-cream: #FAF9F6;
+  --color-cream-surface: #FFFFFF;
+  --color-cream-muted: #F3F1EC;
+  --color-cream-border: #E8E5DE;
+
+  --color-lavender-soft: #EFEBF9;
+  --color-lavender-accent: #735BC4;
+  --color-sky-soft: #E5F1FA;
+  --color-sky-accent: #3F7FB8;
+  --color-pink-soft: #FAE8EF;
+  --color-pink-accent: #C0567E;
+  --color-mint-soft: #E3F4EC;
+  --color-mint-accent: #2F8D6A;
+  --color-honey-soft: #F7F0DF;
+  --color-honey-accent: #A67B2F;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #FAF9F6;
+  --bg-sidebar: #F4F2EC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0EA;
+  --border-hairline: #E6E2D8;
+  --text-primary: #1E1B2E;
+  --text-secondary: #5B556B;
+  --text-muted: #7B758A;
+  --shadow-card: 0 1px 2px rgba(30, 27, 46, 0.04), 0 6px 20px rgba(30, 27, 46, 0.03);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #13141B;
+  --bg-sidebar: #171923;
+  --bg-surface: #1C1E2A;
+  --bg-subtle: #242736;
+  --border-hairline: #2C2F40;
+  --text-primary: #F2F0F7;
+  --text-secondary: #B8B3C8;
+  --text-muted: #8E89A3;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: #735BC4;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.planner-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  border-radius: 18px;
+}
+
+.dark .planner-card {
+  letter-spacing: 0.005em;
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewFadeIn 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(123, 117, 138, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(123, 117, 138, 0.45);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MY 2027 – Life Planner",
+  "description": "A serene, pastel personal productivity dashboard and 2027 life planner with tasks, habits, a full 2027 calendar, study tracking, and modular life spaces saved locally in your browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
