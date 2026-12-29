@@ -116,6 +116,24 @@ export function isValidAnalyticsISODate(value: string | null | undefined): value
   return d >= 1 && d <= maxDay;
 }
 
+const ISO_TIMESTAMP_PREFIX_RE =
+  /^(\d{4}-\d{2}-\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/;
+
+/**
+ * Safely normalizes either a strict YYYY-MM-DD date or a valid ISO-8601 timestamp
+ * (e.g. "2026-12-28T10:00:00.000Z") to its literal calendar YYYY-MM-DD date without
+ * applying local timezone conversions or altering strict YYYY-MM-DD behavior.
+ */
+export function normalizeAnalyticsISODate(value: string | null | undefined): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (isValidAnalyticsISODate(trimmed)) return trimmed;
+  const match = ISO_TIMESTAMP_PREFIX_RE.exec(trimmed);
+  if (!match) return null;
+  const datePart = match[1];
+  return isValidAnalyticsISODate(datePart) ? datePart : null;
+}
+
 function parseISODateToUTCMs(isoDate: string): number | null {
   if (!isValidAnalyticsISODate(isoDate)) return null;
   const [y, m, d] = isoDate.trim().split('-').map(Number);
@@ -389,14 +407,15 @@ export interface ProductivityAnalytics {
 }
 
 function getTaskReferenceDate(task: TaskItem): string | null {
-  if (task.completed && isValidAnalyticsISODate(task.completedAt)) {
-    return task.completedAt.trim();
+  const normalizedCompleted = normalizeAnalyticsISODate(task.completedAt);
+  if (task.completed && normalizedCompleted) {
+    return normalizedCompleted;
   }
   if (isValidAnalyticsISODate(task.dueDate)) {
     return task.dueDate.trim();
   }
-  if (isValidAnalyticsISODate(task.completedAt)) {
-    return task.completedAt.trim();
+  if (normalizedCompleted) {
+    return normalizedCompleted;
   }
   return null;
 }
@@ -1966,8 +1985,9 @@ export function parseGardenAwardedEvent(
 
   const taskCompletedAt = new Map<string, string>();
   for (const t of state?.tasks ?? []) {
-    if (t.id && isValidAnalyticsISODate(t.completedAt)) {
-      taskCompletedAt.set(t.id.trim(), t.completedAt.trim());
+    const completedDate = normalizeAnalyticsISODate(t.completedAt);
+    if (t.id && completedDate) {
+      taskCompletedAt.set(t.id.trim(), completedDate);
     }
   }
   const workoutDate = new Map<string, string>();

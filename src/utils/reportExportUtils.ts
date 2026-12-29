@@ -71,6 +71,36 @@ export function buildCsvDocument(
   return '\uFEFF' + [headerLine, ...dataLines].join('\r\n');
 }
 
+/**
+ * Normalizes a recorded date value to strict Excel-compatible ISO format (YYYY-MM-DD).
+ * Accepts YYYY-MM-DD, YYYY-MM-DDTHH:mm... / space-separated timestamps, or YYYY/MM/DD.
+ * Never invents dates: returns '' for missing, empty, or invalid calendar dates.
+ */
+export function formatCsvIsoDate(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|[T\s])/.exec(trimmed);
+  if (!match) return '';
+  const normalized = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  return isValidAnalyticsISODate(normalized) ? normalized : '';
+}
+
+function getReportPeriodMeta(range?: DateRangeBounds | null): {
+  headers: readonly string[];
+  cells: readonly string[];
+} {
+  const start = formatCsvIsoDate(range?.startDate);
+  const end = formatCsvIsoDate(range?.endDate);
+  if (!start && !end) {
+    return { headers: [], cells: [] };
+  }
+  return {
+    headers: ['Report Period Start', 'Report Period End'],
+    cells: [escapeCsvCell(start), escapeCsvCell(end)],
+  };
+}
+
 function sanitizeFilenameSlug(value: string): string {
   return value
     .toLowerCase()
@@ -80,37 +110,50 @@ function sanitizeFilenameSlug(value: string): string {
 
 export function buildCsvFilename(dataset: string, range?: DateRangeBounds | null): string {
   const slug = sanitizeFilenameSlug(dataset);
-  if (!range || (!range.startDate && !range.endDate)) {
+  const start = formatCsvIsoDate(range?.startDate);
+  const end = formatCsvIsoDate(range?.endDate);
+  if (!start && !end) {
     return `my-2027-${slug}-all.csv`;
   }
-  if (range.startDate && range.endDate) {
-    return `my-2027-${slug}-${range.startDate}-to-${range.endDate}.csv`;
+  if (start && end) {
+    return `my-2027-${slug}-${start}-to-${end}.csv`;
   }
-  if (range.startDate) {
-    return `my-2027-${slug}-from-${range.startDate}.csv`;
+  if (start) {
+    return `my-2027-${slug}-from-${start}.csv`;
   }
-  return `my-2027-${slug}-until-${range.endDate}.csv`;
+  return `my-2027-${slug}-until-${end}.csv`;
 }
 
 // =============================================================================
 // Existing Finance CSV Helpers (Single Source of Truth — Re-exported by FinanceTrackerView)
 // =============================================================================
 
-export function buildFinanceCsv(entries: FinanceEntry[]): string {
-  const header = ['Transaction ID', 'Title', 'Amount (₹)', 'Type', 'Category', 'Date', 'Notes'].map(
-    (col) => escapeCsvCell(col)
-  );
+export function buildFinanceCsv(
+  entries: FinanceEntry[],
+  range?: DateRangeBounds | null
+): string {
+  const period = getReportPeriodMeta(range);
+  const headers = [
+    'Transaction ID',
+    'Title',
+    'Amount (₹)',
+    'Type',
+    'Category',
+    'Date',
+    'Notes',
+    ...period.headers,
+  ];
   const rows = entries.map((f) => [
     escapeCsvCell(f.id),
     escapeCsvCell(f.title),
     escapeCsvCell(Math.round((Number(f.amount) || 0) * 100) / 100, true),
     escapeCsvCell(f.type === 'income' ? 'Income' : 'Expense'),
     escapeCsvCell(f.category),
-    escapeCsvCell(f.date),
+    escapeCsvCell(formatCsvIsoDate(f.date)),
     escapeCsvCell(f.notes ?? ''),
+    ...period.cells,
   ]);
-  // Prepend UTF-8 BOM so Microsoft Excel detects UTF-8 and renders ₹ and Unicode cleanly
-  return '\uFEFF' + [header, ...rows].map((r) => r.join(',')).join('\r\n');
+  return buildCsvDocument(headers, rows);
 }
 
 export function buildFinanceExportFilename(
@@ -138,8 +181,10 @@ export function exportFinanceTransactionsCsv(
     hasExtraFilters?: boolean;
   } = {}
 ): CsvExportPayload {
-  const filtered = entries.filter((entry) => isDateInRange(entry.date, options.range));
-  const csv = buildFinanceCsv([...filtered]);
+  const filtered = entries.filter((entry) =>
+    isDateInRange(formatCsvIsoDate(entry.date), options.range)
+  );
+  const csv = buildFinanceCsv([...filtered], options.range);
   const filename = options.range && (options.range.startDate || options.range.endDate)
     ? buildCsvFilename('finance-transactions', options.range)
     : buildFinanceExportFilename(
@@ -159,15 +204,13 @@ export function exportTasksCsv(
   range?: DateRangeBounds | null,
   todayISO: string = getTodayISO()
 ): CsvExportPayload {
-  const safeToday = isValidAnalyticsISODate(todayISO) ? todayISO.trim() : getTodayISO();
+  const safeToday = formatCsvIsoDate(todayISO) || getTodayISO();
+  const period = getReportPeriodMeta(range);
   const filtered = tasks.filter((t) => {
     if (!range || (!range.startDate && !range.endDate)) return true;
-    const refDate =
-      t.completed && isValidAnalyticsISODate(t.completedAt)
-        ? t.completedAt
-        : isValidAnalyticsISODate(t.dueDate)
-          ? t.dueDate
-          : t.completedAt;
+    const completedDate = formatCsvIsoDate(t.completedAt);
+    const dueDate = formatCsvIsoDate(t.dueDate);
+    const refDate = t.completed && completedDate ? completedDate : dueDate || completedDate;
     return isDateInRange(refDate, range);
   });
 
@@ -180,12 +223,16 @@ export function exportTasksCsv(
     'Due Date',
     'Due Time',
     'Completed Date',
+    'Created Date',
     'Notes',
+    ...period.headers,
   ];
 
   const rows = filtered.map((t) => {
-    const isOverdue =
-      !t.completed && isValidAnalyticsISODate(t.dueDate) && t.dueDate.trim() < safeToday;
+    const dueDate = formatCsvIsoDate(t.dueDate);
+    const completedDate = formatCsvIsoDate(t.completedAt);
+    const createdDate = formatCsvIsoDate(t.createdAt);
+    const isOverdue = !t.completed && Boolean(dueDate) && dueDate < safeToday;
     const status = t.completed ? 'Completed' : isOverdue ? 'Overdue' : 'Pending';
     return [
       escapeCsvCell(t.id),
@@ -193,10 +240,12 @@ export function exportTasksCsv(
       escapeCsvCell(t.category),
       escapeCsvCell(t.priority),
       escapeCsvCell(status),
-      escapeCsvCell(t.dueDate),
+      escapeCsvCell(dueDate),
       escapeCsvCell(t.dueTime ?? ''),
-      escapeCsvCell(t.completedAt ?? ''),
+      escapeCsvCell(completedDate),
+      escapeCsvCell(createdDate),
       escapeCsvCell(t.notes ?? ''),
+      ...period.cells,
     ];
   });
 
@@ -212,7 +261,8 @@ export function exportHabitsCsv(
   range?: DateRangeBounds | null,
   todayISO: string = getTodayISO()
 ): CsvExportPayload {
-  const safeToday = isValidAnalyticsISODate(todayISO) ? todayISO.trim() : getTodayISO();
+  const safeToday = formatCsvIsoDate(todayISO) || getTodayISO();
+  const period = getReportPeriodMeta(range);
 
   const headers = [
     'Habit ID',
@@ -220,30 +270,36 @@ export function exportHabitsCsv(
     'Category',
     'Target Days Per Week',
     'Completions In Range',
+    'Completed Dates In Range',
     'Total Valid Completions',
     'Current Streak (Days)',
     'Longest Streak (Days)',
     'Reminder Time',
     'Last Completed Date',
+    'Created Date',
+    ...period.headers,
   ];
 
   const rows = habits.map((h) => {
     const validSorted = Array.from(
-      new Set((h.completedDates ?? []).filter((d) => isValidAnalyticsISODate(d)))
+      new Set((h.completedDates ?? []).map((d) => formatCsvIsoDate(d)).filter(Boolean))
     ).sort();
-    const inRangeCount = validSorted.filter((d) => isDateInRange(d, range)).length;
+    const datesInRange = validSorted.filter((d) => isDateInRange(d, range));
     const lastCompleted = validSorted.length > 0 ? validSorted[validSorted.length - 1] : '';
     return [
       escapeCsvCell(h.id),
       escapeCsvCell(h.title),
       escapeCsvCell(h.category),
       escapeCsvCell(String(h.targetDaysPerWeek ?? 7)),
-      escapeCsvCell(String(inRangeCount)),
+      escapeCsvCell(String(datesInRange.length)),
+      escapeCsvCell(datesInRange.join('; ')),
       escapeCsvCell(String(validSorted.length)),
       escapeCsvCell(String(calculateHabitStreak(validSorted, safeToday))),
       escapeCsvCell(String(calculateLongestHabitStreak(validSorted))),
       escapeCsvCell(h.reminderTime ?? ''),
       escapeCsvCell(lastCompleted),
+      escapeCsvCell(formatCsvIsoDate(h.createdAt)),
+      ...period.cells,
     ];
   });
 
@@ -259,11 +315,16 @@ export function exportStudySessionsCsv(
   studySubjects: readonly StudySession[] = [],
   range?: DateRangeBounds | null
 ): CsvExportPayload {
+  const period = getReportPeriodMeta(range);
   const subjectNameById = new Map<string, string>();
   for (const subj of studySubjects) {
     subjectNameById.set(subj.id, subj.subject);
   }
-  const filtered = filterValidStudySessions(studySessions, range);
+  const normalizedSessions = studySessions.map((s) => ({
+    ...s,
+    sessionDate: formatCsvIsoDate(s.sessionDate),
+  }));
+  const filtered = filterValidStudySessions(normalizedSessions, range);
 
   const headers = [
     'Session ID',
@@ -272,17 +333,21 @@ export function exportStudySessionsCsv(
     'Duration (Minutes)',
     'Duration (Hours)',
     'Session Type',
+    'Created Date',
     'Notes',
+    ...period.headers,
   ];
 
   const rows = filtered.map((s) => [
     escapeCsvCell(s.id),
     escapeCsvCell(subjectNameById.get(s.subjectId) ?? 'Archived Subject'),
-    escapeCsvCell(s.sessionDate),
+    escapeCsvCell(formatCsvIsoDate(s.sessionDate)),
     escapeCsvCell(String(s.durationMinutes)),
     escapeCsvCell(s.durationMinutes / 60, true),
     escapeCsvCell(s.sessionType),
+    escapeCsvCell(formatCsvIsoDate(s.createdAt)),
     escapeCsvCell(s.notes ?? ''),
+    ...period.cells,
   ]);
 
   return {
@@ -296,14 +361,14 @@ export function exportGoalsCsv(
   goals: readonly GoalItem[] = [],
   todayISO: string = getTodayISO()
 ): CsvExportPayload {
-  const safeToday = isValidAnalyticsISODate(todayISO) ? todayISO.trim() : getTodayISO();
+  const safeToday = formatCsvIsoDate(todayISO) || getTodayISO();
 
   const headers = ['Goal ID', 'Title', 'Category', 'Progress (%)', 'Status', 'Target Date'];
 
   const rows = goals.map((g) => {
     const progress = Math.min(100, Math.max(0, Number(g.progress) || 0));
-    const isOverdue =
-      progress < 100 && isValidAnalyticsISODate(g.targetDate) && g.targetDate.trim() < safeToday;
+    const targetDate = formatCsvIsoDate(g.targetDate);
+    const isOverdue = progress < 100 && Boolean(targetDate) && targetDate < safeToday;
     const status = progress >= 100 ? 'Completed' : isOverdue ? 'Overdue' : 'Active';
     return [
       escapeCsvCell(g.id),
@@ -311,7 +376,7 @@ export function exportGoalsCsv(
       escapeCsvCell(g.category),
       escapeCsvCell(progress, true),
       escapeCsvCell(status),
-      escapeCsvCell(g.targetDate ?? ''),
+      escapeCsvCell(targetDate),
     ];
   });
 
@@ -328,8 +393,9 @@ export function exportHealthRecordsCsv(
   range?: DateRangeBounds | null,
   todayISO: string = getTodayISO()
 ): CsvExportPayload {
+  const period = getReportPeriodMeta(range);
   const merged = mergeHealthRecords(healthLog, healthHistory, todayISO).filter((r) =>
-    isDateInRange(r.date, range)
+    isDateInRange(formatCsvIsoDate(r.date), range)
   );
 
   const headers = [
@@ -339,15 +405,17 @@ export function exportHealthRecordsCsv(
     'Exercise (Minutes)',
     'Steps',
     'Mindful (Minutes)',
+    ...period.headers,
   ];
 
   const rows = merged.map((r) => [
-    escapeCsvCell(r.date),
+    escapeCsvCell(formatCsvIsoDate(r.date)),
     escapeCsvCell(r.waterCups, true),
     escapeCsvCell(r.sleepHours, true),
     escapeCsvCell(String(Math.round(r.exerciseMinutes))),
     escapeCsvCell(String(Math.round(r.steps))),
     escapeCsvCell(String(Math.round(r.mindfulMinutes))),
+    ...period.cells,
   ]);
 
   return {
@@ -361,9 +429,10 @@ export function exportWorkoutsCsv(
   workouts: readonly WorkoutItem[] = [],
   range?: DateRangeBounds | null
 ): CsvExportPayload {
+  const period = getReportPeriodMeta(range);
   const filtered = workouts
-    .filter((w) => isDateInRange(w.date, range))
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    .filter((w) => isDateInRange(formatCsvIsoDate(w.date), range))
+    .sort((a, b) => formatCsvIsoDate(b.date).localeCompare(formatCsvIsoDate(a.date)));
 
   const headers = [
     'Workout ID',
@@ -373,16 +442,18 @@ export function exportWorkoutsCsv(
     'Duration (Minutes)',
     'Intensity',
     'Notes',
+    ...period.headers,
   ];
 
   const rows = filtered.map((w) => [
     escapeCsvCell(w.id),
-    escapeCsvCell(w.date),
+    escapeCsvCell(formatCsvIsoDate(w.date)),
     escapeCsvCell(w.name ?? w.type),
     escapeCsvCell(w.type),
     escapeCsvCell(String(Math.max(0, Math.round(Number(w.durationMinutes) || 0)))),
     escapeCsvCell(w.intensity),
     escapeCsvCell(w.notes ?? ''),
+    ...period.cells,
   ]);
 
   return {
@@ -436,14 +507,15 @@ export function exportTravelExpensesCsv(
   trips: readonly TripItem[] = [],
   range?: DateRangeBounds | null
 ): CsvExportPayload {
+  const period = getReportPeriodMeta(range);
   const destinationByTripId = new Map<string, string>();
   for (const trip of trips) {
     destinationByTripId.set(trip.id, trip.destination);
   }
 
   const filtered = travelExpenses
-    .filter((e) => isDateInRange(e.date, range))
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    .filter((e) => isDateInRange(formatCsvIsoDate(e.date), range))
+    .sort((a, b) => formatCsvIsoDate(b.date).localeCompare(formatCsvIsoDate(a.date)));
 
   const headers = [
     'Expense ID',
@@ -455,6 +527,7 @@ export function exportTravelExpensesCsv(
     'Expense Date',
     'Paid Status',
     'Notes',
+    ...period.headers,
   ];
 
   const rows = filtered.map((e) => [
@@ -464,9 +537,10 @@ export function exportTravelExpensesCsv(
     escapeCsvCell(e.title),
     escapeCsvCell(roundCurrency(Number(e.amount) || 0), true),
     escapeCsvCell(e.category),
-    escapeCsvCell(e.date),
+    escapeCsvCell(formatCsvIsoDate(e.date)),
     escapeCsvCell(e.isPaid ? 'Paid' : 'Unpaid'),
     escapeCsvCell(e.notes ?? ''),
+    ...period.cells,
   ]);
 
   return {
@@ -481,6 +555,7 @@ export function exportGardenActivityCsv(
   state?: Partial<PlannerState>,
   range?: DateRangeBounds | null
 ): CsvExportPayload {
+  const period = getReportPeriodMeta(range);
   const seen = new Set<string>();
   const rows: string[][] = [];
 
@@ -489,9 +564,11 @@ export function exportGardenActivityCsv(
     if (!parsed || seen.has(parsed.eventKey)) continue;
     seen.add(parsed.eventKey);
 
+    const formattedDate = formatCsvIsoDate(parsed.date);
+
     // If a date-range filter is active, include only rows whose reliable/approximate date falls in range
     if (range && (range.startDate || range.endDate)) {
-      if (!parsed.date || !isDateInRange(parsed.date, range)) continue;
+      if (!formattedDate || !isDateInRange(formattedDate, range)) continue;
     }
 
     rows.push([
@@ -499,12 +576,21 @@ export function exportGardenActivityCsv(
       escapeCsvCell(parsed.category),
       escapeCsvCell(parsed.sourceLabel),
       escapeCsvCell(String(parsed.xp)),
-      escapeCsvCell(parsed.date ?? ''),
+      escapeCsvCell(formattedDate),
       escapeCsvCell(parsed.dateAccuracy),
+      ...period.cells,
     ]);
   }
 
-  const headers = ['Event Key', 'Category', 'Activity', 'XP', 'Date', 'Date Accuracy'];
+  const headers = [
+    'Event Key',
+    'Category',
+    'Activity',
+    'XP',
+    'Date',
+    'Date Accuracy',
+    ...period.headers,
+  ];
 
   return {
     csv: buildCsvDocument(headers, rows),

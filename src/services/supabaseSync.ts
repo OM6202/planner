@@ -470,6 +470,36 @@ export async function fetchDailyActivitiesForDate(
  * Fetches study_sessions history strictly for the currently authenticated user (enforced by RLS).
  * Filters out any break markers defensively so breaks never count as study hours.
  */
+function mapStudySessionRow(r: Record<string, unknown>): StudySessionRecord | null {
+  const id = String(r.id || '').trim();
+  const subjectId = String(r.subject_id || '').trim();
+  const durationMinutes = Math.max(0, Math.round(Number(r.duration_minutes) || 0));
+  const notes = typeof r.notes === 'string' ? r.notes : '';
+  if (!id || !subjectId || durationMinutes <= 0) return null;
+  // Never treat break sessions as completed study sessions
+  if (/\[(short|long)?\s*break\]/i.test(notes)) return null;
+
+  return {
+    id,
+    subjectId,
+    sessionDate: toIsoDate(r.session_date, ''),
+    durationMinutes,
+    sessionType: classifyStudySessionType(id, notes),
+    notes,
+    createdAt: typeof r.created_at === 'string' ? r.created_at : new Date().toISOString(),
+    completed: true,
+  };
+}
+
+function sortStudySessionsDesc(sessions: Iterable<StudySessionRecord>): StudySessionRecord[] {
+  return Array.from(sessions).sort(
+    (a, b) =>
+      b.sessionDate.localeCompare(a.sessionDate) ||
+      b.createdAt.localeCompare(a.createdAt) ||
+      b.id.localeCompare(a.id)
+  );
+}
+
 export async function fetchStudySessionHistory(
   expectedUserId: string,
   limit = 300
@@ -484,6 +514,7 @@ export async function fetchStudySessionHistory(
     .eq('user_id', userId)
     .order('session_date', { ascending: false })
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(safeLimit);
 
   if (error) {
@@ -493,30 +524,82 @@ export async function fetchStudySessionHistory(
 
   const deduped = new Map<string, StudySessionRecord>();
   for (const r of data ?? []) {
-    const id = String(r.id || '').trim();
-    const subjectId = String(r.subject_id || '').trim();
-    const durationMinutes = Math.max(0, Math.round(Number(r.duration_minutes) || 0));
-    const notes = typeof r.notes === 'string' ? r.notes : '';
-    if (!id || !subjectId || durationMinutes <= 0) continue;
-    // Never treat break sessions as completed study sessions
-    if (/\[(short|long)?\s*break\]/i.test(notes)) continue;
-
-    deduped.set(id, {
-      id,
-      subjectId,
-      sessionDate: toIsoDate(r.session_date, ''),
-      durationMinutes,
-      sessionType: classifyStudySessionType(id, notes),
-      notes,
-      createdAt: typeof r.created_at === 'string' ? r.created_at : new Date().toISOString(),
-      completed: true,
-    });
+    const mapped = mapStudySessionRow(r as Record<string, unknown>);
+    if (mapped) deduped.set(mapped.id, mapped);
   }
 
-  return Array.from(deduped.values()).sort(
-    (a, b) =>
-      b.sessionDate.localeCompare(a.sessionDate) || b.createdAt.localeCompare(a.createdAt)
-  );
+  return sortStudySessionsDesc(deduped.values());
+}
+
+export interface FetchAllStudySessionsOptions {
+  startDate?: string | null;
+  endDate?: string | null;
+  pageSize?: number;
+  maxPages?: number;
+}
+
+/**
+ * Fetches paginated study_sessions history strictly for the authenticated user (RLS-enforced).
+ * Uses 500-row pages so typical accounts execute only 1 request while heavy accounts retrieve
+ * complete Year-to-Date / All-Time history without silent truncation or duplicate rows.
+ */
+export async function fetchAllStudySessionHistory(
+  expectedUserId: string,
+  options: FetchAllStudySessionsOptions = {}
+): Promise<StudySessionRecord[]> {
+  if (!supabase) return [];
+  const userId = await requireAuthenticatedUserId(expectedUserId);
+
+  const pageSize = Math.min(1000, Math.max(50, Math.round(options.pageSize ?? 500)));
+  const maxPages = Math.min(100, Math.max(1, Math.round(options.maxPages ?? 40)));
+  const startDate =
+    typeof options.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(options.startDate.trim())
+      ? options.startDate.trim()
+      : null;
+  const endDate =
+    typeof options.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(options.endDate.trim())
+      ? options.endDate.trim()
+      : null;
+
+  const deduped = new Map<string, StudySessionRecord>();
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+
+    let query = supabase
+      .from('study_sessions')
+      .select('id, subject_id, session_date, duration_minutes, notes, created_at')
+      .eq('user_id', userId);
+
+    if (startDate) query = query.gte('session_date', startDate);
+    if (endDate) query = query.lte('session_date', endDate);
+
+    const { data, error } = await query
+      .order('session_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to);
+
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw new Error(`study_sessions: ${error.message}`);
+    }
+
+    const rows = data ?? [];
+    for (const r of rows) {
+      const mapped = mapStudySessionRow(r as Record<string, unknown>);
+      if (mapped && !deduped.has(mapped.id)) {
+        deduped.set(mapped.id, mapped);
+      }
+    }
+
+    if (rows.length < pageSize) {
+      break;
+    }
+  }
+
+  return sortStudySessionsDesc(deduped.values());
 }
 
 /**
