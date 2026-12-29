@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Edit3, Plus, Trash2 } from 'lucide-react';
-import type { CalendarEvent } from '../types/planner';
+import { ChevronLeft, ChevronRight, Edit3, Plane, Plus, Trash2 } from 'lucide-react';
+import type { CalendarEvent, TripItem } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
 import { PASTEL_STYLES } from '../data/seedData';
 import {
@@ -10,6 +10,7 @@ import {
   MONTHS_2027,
   WEEKDAYS_SHORT,
 } from '../utils/dateUtils';
+import { formatTripDatesLabel, isDateInTripRange, sortTripsByStartDate } from '../utils/travelUtils';
 import { Card, CardHeader, EmptyState } from '../components/ui/Card';
 
 export function CalendarView({
@@ -47,10 +48,32 @@ export function CalendarView({
     return map;
   }, [state.tasks]);
 
+  const sortedTrips = useMemo(() => sortTripsByStartDate(state.trips), [state.trips]);
+
+  const tripsByDate = useMemo(() => {
+    const map = new Map<string, TripItem[]>();
+    for (const cell of cells) {
+      const matches = sortedTrips.filter((trip) =>
+        isDateInTripRange(cell.isoDate, trip.startDate, trip.endDate)
+      );
+      if (matches.length > 0) {
+        map.set(cell.isoDate, matches);
+      }
+    }
+    return map;
+  }, [cells, sortedTrips]);
+
   const selectedEvents = (eventsByDate.get(selectedDate) ?? []).sort((a, b) =>
     a.startTime.localeCompare(b.startTime)
   );
   const selectedTasks = tasksByDate.get(selectedDate) ?? [];
+  const selectedTrips = useMemo(
+    () =>
+      sortedTrips.filter((trip) =>
+        isDateInTripRange(selectedDate, trip.startDate, trip.endDate)
+      ),
+    [sortedTrips, selectedDate]
+  );
 
   const handlePrevMonth = () => setMonthIndex((prev) => (prev === 0 ? 11 : prev - 1));
   const handleNextMonth = () => setMonthIndex((prev) => (prev === 11 ? 0 : prev + 1));
@@ -59,6 +82,18 @@ export function CalendarView({
     const prefix = `2027-${String(monthIndex + 1).padStart(2, '0')}-`;
     return state.events.filter((e) => e.date.startsWith(prefix)).length;
   }, [state.events, monthIndex]);
+
+  const monthHasTrip = (idx: number) => {
+    const monthStart = `2027-${String(idx + 1).padStart(2, '0')}-01`;
+    const lastDay = new Date(2027, idx + 1, 0).getDate();
+    const monthEnd = `2027-${String(idx + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    return sortedTrips.some((trip) => {
+      const s = trip.startDate || trip.endDate;
+      const e = trip.endDate || trip.startDate;
+      if (!s || !e) return false;
+      return s <= monthEnd && e >= monthStart;
+    });
+  };
 
   return (
     <div className="view-enter mx-auto max-w-[1260px] space-y-6">
@@ -120,6 +155,7 @@ export function CalendarView({
           const active = idx === monthIndex;
           const prefix = `2027-${String(idx + 1).padStart(2, '0')}-`;
           const hasEvents = state.events.some((e) => e.date.startsWith(prefix));
+          const hasTrips = monthHasTrip(idx);
           return (
             <button
               key={name}
@@ -137,6 +173,12 @@ export function CalendarView({
               {name.slice(0, 3)}
               {hasEvents && !active && (
                 <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#735BC4] align-middle" />
+              )}
+              {hasTrips && !active && (
+                <span
+                  title="Includes a planned trip"
+                  className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[#3F7FB8] align-middle"
+                />
               )}
             </button>
           );
@@ -161,6 +203,7 @@ export function CalendarView({
             {cells.map((cell) => {
               const dayEvents = eventsByDate.get(cell.isoDate) ?? [];
               const dayTasks = tasksByDate.get(cell.isoDate) ?? [];
+              const dayTrips = tripsByDate.get(cell.isoDate) ?? [];
               const isSelected = cell.isoDate === selectedDate;
               const isToday = cell.isoDate === todayISO;
 
@@ -172,7 +215,9 @@ export function CalendarView({
                   className={`flex min-h-[68px] flex-col items-start rounded-xl border p-1.5 text-left transition-colors sm:min-h-[86px] sm:p-2 ${
                     isSelected
                       ? 'border-[#735BC4] bg-[#EFEBF9]/70 dark:border-[#9E8CE8] dark:bg-[#2A2542]/70'
-                      : 'border-transparent hover:bg-[#F5F3ED] dark:hover:bg-[#242736]'
+                      : dayTrips.length > 0
+                        ? 'border-dashed border-[#A9C7E3] bg-[#F2F8FD]/50 hover:bg-[#EBF4FC] dark:border-[#345170] dark:bg-[#192432]/40 dark:hover:bg-[#1E2E3F]'
+                        : 'border-transparent hover:bg-[#F5F3ED] dark:hover:bg-[#242736]'
                   } ${!cell.inCurrentMonth ? 'opacity-40' : ''}`}
                 >
                   <span
@@ -188,7 +233,20 @@ export function CalendarView({
                   </span>
 
                   <div className="mt-1 flex w-full flex-col gap-1 overflow-hidden">
-                    {dayEvents.slice(0, 2).map((ev) => {
+                    {dayTrips.slice(0, 1).map((trip) => {
+                      const st = PASTEL_STYLES[trip.color];
+                      return (
+                        <span
+                          key={`trip-${trip.id}`}
+                          className={`hidden items-center gap-1 truncate rounded-md border border-dashed px-1.5 py-0.5 text-[10px] font-medium sm:flex ${st.softBg} ${st.softText} ${st.borderSoft}`}
+                          title={`Trip (read-only): ${trip.destination}`}
+                        >
+                          <Plane className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{trip.destination}</span>
+                        </span>
+                      );
+                    })}
+                    {dayEvents.slice(0, dayTrips.length > 0 ? 1 : 2).map((ev) => {
                       const st = PASTEL_STYLES[ev.color];
                       return (
                         <span
@@ -200,8 +258,14 @@ export function CalendarView({
                       );
                     })}
                     {/* Compact dots on mobile */}
-                    {(dayEvents.length > 0 || dayTasks.length > 0) && (
-                      <div className="flex flex-wrap gap-1 sm:hidden">
+                    {(dayEvents.length > 0 || dayTasks.length > 0 || dayTrips.length > 0) && (
+                      <div className="flex flex-wrap items-center gap-1 sm:hidden">
+                        {dayTrips.slice(0, 1).map((trip) => (
+                          <Plane
+                            key={`trip-m-${trip.id}`}
+                            className={`h-2.5 w-2.5 ${PASTEL_STYLES[trip.color].softText}`}
+                          />
+                        ))}
                         {dayEvents.slice(0, 3).map((ev) => (
                           <span key={ev.id} className={`h-1.5 w-1.5 rounded-full ${PASTEL_STYLES[ev.color].dot}`} />
                         ))}
@@ -210,9 +274,9 @@ export function CalendarView({
                         )}
                       </div>
                     )}
-                    {dayEvents.length > 2 && (
+                    {dayEvents.length + dayTrips.length > 2 && (
                       <span className="hidden text-[10px] font-medium text-[#7B758A] sm:block dark:text-[#8E89A3]">
-                        +{dayEvents.length - 2} more
+                        +{dayEvents.length + dayTrips.length - 2} more
                       </span>
                     )}
                   </div>
@@ -239,15 +303,44 @@ export function CalendarView({
             }
           />
 
-          {selectedEvents.length === 0 && selectedTasks.length === 0 ? (
+          {selectedEvents.length === 0 && selectedTasks.length === 0 && selectedTrips.length === 0 ? (
             <EmptyState
               title="Open day"
-              description="No events or tasks are planned for this date yet."
+              description="No events, trips, or tasks are planned for this date yet."
               actionLabel="Add an event"
               onAction={() => onOpenNewEvent(selectedDate)}
             />
           ) : (
             <div className="space-y-5">
+              {selectedTrips.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+                    Trips (read-only)
+                  </p>
+                  <ul className="space-y-2">
+                    {selectedTrips.map((trip) => {
+                      const st = PASTEL_STYLES[trip.color];
+                      return (
+                        <li
+                          key={trip.id}
+                          className={`flex items-start gap-2.5 rounded-xl border border-dashed px-3 py-2.5 ${st.softBg} ${st.borderSoft}`}
+                        >
+                          <Plane className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${st.softText}`} />
+                          <div className="min-w-0 flex-1">
+                            <p className={`break-words text-[13.5px] font-semibold ${st.softText}`}>
+                              {trip.destination}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] text-[#5B556B] dark:text-[#B8B3C8]">
+                              {formatTripDatesLabel(trip.startDate, trip.endDate)} · {trip.status}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
               {selectedEvents.length > 0 && (
                 <div>
                   <p className="mb-2 text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">

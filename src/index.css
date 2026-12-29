@@ -102,8 +102,59 @@
   animation: viewFadeIn 190ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@keyframes gardenSway {
+  0%, 100% {
+    transform: rotate(-1.5deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1.5deg) translateY(-1px);
+  }
+}
+
+@keyframes gardenPop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gardenWaterRipple {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.garden-sway {
+  transform-origin: bottom center;
+  animation: gardenSway 4.8s ease-in-out infinite;
+}
+
+.garden-pop {
+  animation: gardenPop 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.garden-water-ripple {
+  animation: gardenWaterRipple 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .view-enter {
+  .view-enter,
+  .garden-sway,
+  .garden-pop,
+  .garden-water-ripple {
     animation: none;
   }
   *, *::before, *::after {

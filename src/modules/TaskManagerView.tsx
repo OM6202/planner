@@ -35,6 +35,12 @@ export function TaskManagerView({
 
   const activeCount = state.tasks.filter((t) => !t.completed).length;
   const completedCount = state.tasks.length - activeCount;
+  const hasActiveFilters = search.trim() !== '' || statusFilter !== 'all' || priorityFilter !== 'All';
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setPriorityFilter('All');
+  };
 
   return (
     <div className="view-enter mx-auto max-w-[1160px] space-y-6">
@@ -104,6 +110,16 @@ export function TaskManagerView({
               <option value="Medium">Medium priority</option>
               <option value="Low">Low priority</option>
             </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="h-9 rounded-xl border border-[#E6E2D8] px-3 text-[12.5px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] whitespace-nowrap dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         </div>
       </Card>
@@ -113,9 +129,13 @@ export function TaskManagerView({
         {filteredTasks.length === 0 ? (
           <EmptyState
             title="No matching tasks"
-            description="Adjust your search or filters, or add a fresh task to your 2027 plan."
-            actionLabel="Create task"
-            onAction={onOpenNewTask}
+            description={
+              hasActiveFilters
+                ? 'No tasks match your current search or filter settings.'
+                : 'Add a fresh task to start organizing your 2027 plan.'
+            }
+            actionLabel={hasActiveFilters ? 'Clear filters' : 'Create task'}
+            onAction={hasActiveFilters ? clearFilters : onOpenNewTask}
           />
         ) : (
           <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">

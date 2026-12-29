@@ -9,11 +9,15 @@ import {
   GraduationCap,
   HeartPulse,
   LayoutDashboard,
+  Loader2,
+  LogOut,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Plane,
   Settings,
+  Sparkles,
+  Sprout,
   StickyNote,
   Target,
   Wallet,
@@ -22,10 +26,12 @@ import {
 import type { ModuleId } from '../../types/planner';
 import { NAV_ITEMS, USER_AVATAR_URL } from '../../data/seedData';
 import { usePlanner } from '../../context/PlannerContext';
+import { useAuth } from '../../context/AuthContext';
 
 const MODULE_ICONS: Record<ModuleId, React.ElementType> = {
   dashboard: LayoutDashboard,
   calendar: CalendarDays,
+  assistant: Sparkles,
   'daily-planner': Clock,
   tasks: CheckSquare,
   goals: Target,
@@ -33,6 +39,7 @@ const MODULE_ICONS: Record<ModuleId, React.ElementType> = {
   study: GraduationCap,
   health: HeartPulse,
   reading: BookOpen,
+  garden: Sprout,
   notes: StickyNote,
   journal: NotebookPen,
   finance: Wallet,
@@ -64,6 +71,8 @@ export function Sidebar({
   onCloseMobile: () => void;
 }) {
   const { state } = usePlanner();
+  const { user, signOut, signingOut } = useAuth();
+  const [avatarError, setAvatarError] = React.useState(false);
 
   const renderContent = (isMobileDrawer: boolean) => {
     const isNarrow = collapsed && !isMobileDrawer;
@@ -191,7 +200,7 @@ export function Sidebar({
         {/* User Footer */}
         <div
           className={`shrink-0 border-t border-[#E6E2D8] p-3 dark:border-[#2C2F40] ${
-            isNarrow ? 'flex justify-center' : ''
+            isNarrow ? 'flex flex-col items-center gap-1.5' : 'flex items-center gap-1'
           }`}
         >
           <button
@@ -201,27 +210,50 @@ export function Sidebar({
               onCloseMobile();
             }}
             title={isNarrow ? `${state.userName} · Settings` : undefined}
-            className={`flex w-full items-center rounded-xl transition-colors hover:bg-[#EAE7DF] dark:hover:bg-[#232635] ${
-              isNarrow ? 'justify-center p-1.5' : 'gap-3 px-2 py-2 text-left'
+            className={`flex min-w-0 flex-1 items-center rounded-xl transition-colors hover:bg-[#EAE7DF] dark:hover:bg-[#232635] ${
+              isNarrow ? 'justify-center p-1.5' : 'gap-2.5 px-2 py-2 text-left'
             }`}
           >
-            <img
-              src={USER_AVATAR_URL}
-              alt={`${state.userName} portrait`}
-              referrerPolicy="no-referrer"
-              className="h-9 w-9 shrink-0 rounded-full border border-[#E6E2D8] object-cover dark:border-[#2C2F40]"
-            />
+            {!avatarError ? (
+              <img
+                src={USER_AVATAR_URL}
+                alt={`${state.userName} portrait`}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarError(true)}
+                className="h-9 w-9 shrink-0 rounded-full border border-[#E6E2D8] object-cover dark:border-[#2C2F40]"
+              />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DDD5F5] bg-[#EFEBF9] font-display text-[13px] font-semibold text-[#5A42A8] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+                {(state.userName || 'M').slice(0, 1).toUpperCase()}
+              </div>
+            )}
             {!isNarrow && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                   {state.userName || 'Maya'}
                 </p>
                 <p className="truncate text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
-                  Personal workspace
+                  {user?.email ?? 'Personal workspace'}
                 </p>
               </div>
             )}
           </button>
+
+          {user && (
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => {
+                onCloseMobile();
+                void signOut();
+              }}
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#7B758A] transition-colors hover:bg-[#FAE8EF] hover:text-[#A13E65] disabled:opacity-60 dark:text-[#8E89A3] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
+            >
+              {signingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+            </button>
+          )}
         </div>
       </div>
     );

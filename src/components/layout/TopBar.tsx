@@ -2,16 +2,19 @@ import { Menu, Moon, Plus, Sun } from 'lucide-react';
 import type { ModuleId } from '../../types/planner';
 import { NAV_ITEMS } from '../../data/seedData';
 import { usePlanner } from '../../context/PlannerContext';
+import { NotificationCenter } from './NotificationCenter';
 
 export function TopBar({
   activeModule,
   onOpenMobileMenu,
   onQuickAddTask,
+  onNavigate,
   now,
 }: {
   activeModule: ModuleId;
   onOpenMobileMenu: () => void;
   onQuickAddTask: () => void;
+  onNavigate?: (module: ModuleId) => void;
   now: Date;
 }) {
   const { state, toggleTheme } = usePlanner();
@@ -52,7 +55,7 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Right zone: clock, theme switcher, single primary action */}
+      {/* Right zone: clock, notifications, theme switcher, single primary action */}
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
         <div className="hidden items-center gap-2 font-mono text-[12.5px] text-[#5B556B] tabular-nums dark:text-[#B8B3C8] md:flex whitespace-nowrap">
           <span>{dateLabel}</span>
@@ -61,6 +64,8 @@ export function TopBar({
           </span>
           <span>{timeLabel}</span>
         </div>
+
+        <NotificationCenter onNavigate={onNavigate} />
 
         <button
           type="button"

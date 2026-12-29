@@ -1,11 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   CalendarDays,
   Check,
+  Clock,
+  Droplets,
   Edit3,
+  Flame,
+  Plane,
   Plus,
   RefreshCw,
+  Sprout,
   Trash2,
 } from 'lucide-react';
 import {
@@ -19,6 +25,7 @@ import {
 } from 'recharts';
 import type { CalendarEvent, ModuleId, TaskItem } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
+import { useReminders } from '../context/ReminderContext';
 import { HERO_STILLLIFE_URL, PASTEL_STYLES, QUOTES } from '../data/seedData';
 import {
   calculateHabitStreak,
@@ -28,6 +35,17 @@ import {
   getGreetingByHour,
   getLastNDays,
 } from '../utils/dateUtils';
+import {
+  formatINR,
+  formatTripDatesLabel,
+  getTripDateStatus,
+  sortTripsByStartDate,
+} from '../utils/travelUtils';
+import {
+  BADGE_DEFINITIONS,
+  getGrowthStageFromWater,
+  getLevelProgress,
+} from '../utils/gardenUtils';
 import { Card, CardHeader, EmptyState } from '../components/ui/Card';
 import { ProgressRing } from '../components/ui/ProgressRing';
 
@@ -38,6 +56,7 @@ export function DashboardView({
   onEditTask,
   onOpenNewHabit,
   onOpenNewEvent,
+  onOpenTrip,
 }: {
   now: Date;
   onNavigate: (module: ModuleId) => void;
@@ -45,6 +64,7 @@ export function DashboardView({
   onEditTask: (task: TaskItem) => void;
   onOpenNewHabit: () => void;
   onOpenNewEvent: (defaultDate?: string) => void;
+  onOpenTrip?: (tripId: string) => void;
 }) {
   const {
     state,
@@ -55,7 +75,17 @@ export function DashboardView({
     deleteTask,
     toggleHabitDate,
     updateStudyHours,
+    gardenProgress,
+    notificationSettings,
   } = usePlanner();
+  const {
+    activeReminders,
+    unreadCount,
+    isQuietHoursActive,
+    setPopoverOpen,
+    markTaskDone,
+    snooze,
+  } = useReminders();
 
   const [quickTaskTitle, setQuickTaskTitle] = useState('');
   const [heroImgError, setHeroImgError] = useState(false);
@@ -74,11 +104,9 @@ export function DashboardView({
 
   const activeQuote = QUOTES[state.quoteIndex % QUOTES.length];
 
-  // Today's tasks (fallback to showing pending tasks if none are explicitly dated today)
+  // Strictly tasks due today so completion percentage and card count are always honest
   const todaysTasks = useMemo(() => {
-    const datedToday = state.tasks.filter((t) => t.dueDate === todayISO);
-    if (datedToday.length > 0) return datedToday;
-    return state.tasks.slice(0, 4);
+    return state.tasks.filter((t) => t.dueDate === todayISO);
   }, [state.tasks, todayISO]);
 
   const completedTasksCount = todaysTasks.filter((t) => t.completed).length;
@@ -100,18 +128,40 @@ export function DashboardView({
       .slice(0, 5);
   }, [state.events, todayISO]);
 
-  // Weekly Overview chart data (real habit logs + task completions across last 7 days)
+  // Upcoming or ongoing trips sorted by start date
+  const upcomingTrips = useMemo(() => {
+    const sorted = sortTripsByStartDate(state.trips);
+    return sorted
+      .filter((trip) => {
+        const ds = getTripDateStatus(trip, todayISO);
+        return ds.kind === 'upcoming' || ds.kind === 'ongoing' || ds.kind === 'no-dates';
+      })
+      .slice(0, 3);
+  }, [state.trips, todayISO]);
+
+  // Phase 3 Garden Snapshot metrics
+  const gardenLevel = useMemo(() => getLevelProgress(gardenProgress.xp), [gardenProgress.xp]);
+  const gardenCounts = useMemo(() => {
+    const planted = gardenProgress.gardenPlots.filter((p) => p.speciesId !== null).length;
+    const bloomed = gardenProgress.gardenPlots.filter(
+      (p) => p.speciesId !== null && getGrowthStageFromWater(p.waterCount) === 'bloom'
+    ).length;
+    return { planted, bloomed };
+  }, [gardenProgress.gardenPlots]);
+
+  // Top reminders preview for dashboard
+  const dueRemindersPreview = useMemo(() => activeReminders.slice(0, 4), [activeReminders]);
+
+  // Weekly Overview chart data derived strictly from stored task completions and habit logs
   const weeklyData = useMemo(() => {
     const days = getLastNDays(7, todayISO);
-    return days.map((iso, idx) => {
+    return days.map((iso) => {
       const habitsDone = state.habits.filter((h) => h.completedDates.includes(iso)).length;
-      const tasksDoneForDay = state.tasks.filter((t) => t.dueDate === iso && t.completed).length;
-      // Blend realistic baseline curve for prior days without historical task logs
-      const fallbackTasks = idx === 6 ? tasksDoneForDay : Math.max(tasksDoneForDay, [3, 4, 2, 5, 3, 4, 0][idx] ?? 0);
+      const tasksDone = state.tasks.filter((t) => t.completed && (t.completedAt ?? t.dueDate) === iso).length;
       return {
         day: getDayShortLabel(iso),
         habits: habitsDone,
-        tasks: fallbackTasks,
+        tasks: tasksDone,
       };
     });
   }, [state.habits, state.tasks, todayISO]);
@@ -604,7 +654,8 @@ export function DashboardView({
           />
           <div className="space-y-4">
             {state.studySubjects.map((s) => {
-              const pct = Math.min(100, Math.round((s.hours / s.targetHours) * 100));
+              const pct =
+                s.targetHours > 0 ? Math.min(100, Math.round((s.hours / s.targetHours) * 100)) : 0;
               const style = PASTEL_STYLES[s.color];
               return (
                 <div key={s.id}>
@@ -639,6 +690,294 @@ export function DashboardView({
           </div>
         </Card>
       </div>
+
+      {/* Garden Snapshot + Reminders Due Today */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Garden Snapshot */}
+        <Card className="lg:col-span-6">
+          <CardHeader
+            title="Garden snapshot"
+            subtitle={`Level ${gardenLevel.level} · ${gardenLevel.title}`}
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate('garden')}
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#2F8D6A] transition-colors hover:text-[#236E52] whitespace-nowrap dark:text-[#9BE0C4]"
+              >
+                Open Garden
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            }
+          />
+
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#C6E8D9] bg-[#E3F4EC]/60 p-4 dark:border-[#2B4E42] dark:bg-[#1C332B]/55">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/85 text-[#2F8D6A] dark:bg-[#13141B]/70 dark:text-[#9BE0C4]">
+                    <Sprout className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <p className="font-mono text-[18px] font-semibold leading-none text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                      {gardenProgress.xp} XP
+                    </p>
+                    <p className="mt-1 text-[12px] text-[#3B6D59] dark:text-[#A8DFCA]">
+                      {gardenLevel.xpIntoLevel} / {gardenLevel.xpNeededForNext} XP to Level{' '}
+                      {gardenLevel.level + 1}
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-lg bg-white/80 px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#236E52] tabular-nums dark:bg-[#13141B]/70 dark:text-[#9BE0C4]">
+                  {gardenLevel.progressPercent}%
+                </span>
+              </div>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/80 dark:bg-[#13141B]/60">
+                <div
+                  className="h-full rounded-full bg-[#3E9B78] transition-all duration-300 dark:bg-[#6CC9A3]"
+                  style={{ width: `${gardenLevel.progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] px-3 py-2.5 dark:border-[#262939] dark:bg-[#13141B]">
+                <p className="flex items-center gap-1 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                  <Droplets className="h-3.5 w-3.5 text-[#4A8AC2] dark:text-[#A9D1F5]" />
+                  Dew drops
+                </p>
+                <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                  {gardenProgress.dewDrops}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] px-3 py-2.5 dark:border-[#262939] dark:bg-[#13141B]">
+                <p className="flex items-center gap-1 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                  <Flame className="h-3.5 w-3.5 text-[#C48E2B] dark:text-[#EED096]" />
+                  Streak
+                </p>
+                <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                  {gardenProgress.streakDays}d
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] px-3 py-2.5 dark:border-[#262939] dark:bg-[#13141B]">
+                <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Badges</p>
+                <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                  {gardenProgress.unlockedBadges.length}/{BADGE_DEFINITIONS.length}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#5B556B] dark:text-[#B8B3C8]">
+              <span>
+                <span className="font-mono font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                  {gardenCounts.planted}
+                </span>{' '}
+                planted ·{' '}
+                <span className="font-mono font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                  {gardenCounts.bloomed}
+                </span>{' '}
+                in bloom
+              </span>
+              <span className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                Plants rest gently — never deleted
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Reminders Due Today */}
+        <Card className="lg:col-span-6">
+          <CardHeader
+            title="Reminders due today"
+            subtitle={
+              !notificationSettings.enabled
+                ? 'Reminders are currently paused'
+                : isQuietHoursActive
+                  ? 'Quiet hours active — alerts paused'
+                  : unreadCount > 0
+                    ? `${unreadCount} active reminder${unreadCount === 1 ? '' : 's'}`
+                    : 'All caught up for now'
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => setPopoverOpen(true)}
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#735BC4] transition-colors hover:text-[#5842A6] whitespace-nowrap dark:text-[#B9A7F8]"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                Open center
+              </button>
+            }
+          />
+
+          {!notificationSettings.enabled ? (
+            <EmptyState
+              title="Reminders are paused"
+              description="Re-enable notifications anytime in Settings to keep gentle nudges active."
+              actionLabel="Reminder settings"
+              onAction={() => onNavigate('settings')}
+            />
+          ) : dueRemindersPreview.length === 0 ? (
+            <EmptyState
+              title="No active reminders right now"
+              description="Upcoming tasks, habits, events, and goal deadlines will appear here when due."
+              actionLabel="Open Notification Center"
+              onAction={() => setPopoverOpen(true)}
+            />
+          ) : (
+            <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
+              {dueRemindersPreview.map((r) => {
+                const st = PASTEL_STYLES[r.color];
+                return (
+                  <li key={r.key} className="flex items-start gap-3 py-2.5 first:pt-0.5 last:pb-0.5">
+                    <span
+                      className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                        {r.title}
+                      </p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                        <span className="capitalize">{r.sourceType}</span>
+                        {r.scheduledTime && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                              <Clock className="h-3 w-3" />
+                              {formatTime12h(r.scheduledTime)}
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span
+                          className={
+                            r.urgency === 'overdue'
+                              ? 'font-medium text-[#A13E65] dark:text-[#F4B8CE]'
+                              : r.urgency === 'due_now'
+                                ? 'font-medium text-[#236E52] dark:text-[#9BE0C4]'
+                                : ''
+                          }
+                        >
+                          {r.urgency === 'overdue'
+                            ? 'Overdue'
+                            : r.urgency === 'due_now'
+                              ? 'Due now'
+                              : 'Upcoming'}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {r.sourceType === 'task' && (
+                        <button
+                          type="button"
+                          onClick={() => markTaskDone(r.sourceId, r.key)}
+                          aria-label={`Mark "${r.title}" done`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#E3F4EC] px-2 py-1 text-[11px] font-medium text-[#236E52] transition-colors hover:bg-[#D0ECDF] whitespace-nowrap dark:bg-[#1C332B] dark:text-[#9BE0C4] dark:hover:bg-[#244238]"
+                        >
+                          <Check className="h-3 w-3" />
+                          Done
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => snooze(r.key, 15)}
+                        aria-label={`Snooze "${r.title}" for 15 minutes`}
+                        className="rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2 py-1 font-mono text-[11px] font-medium text-[#5B556B] transition-colors hover:bg-[#EFECE4] whitespace-nowrap dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+                      >
+                        15m
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      {/* Upcoming Trips */}
+      <Card>
+        <CardHeader
+          title="Upcoming trips"
+          subtitle="Next destinations from your Travel Planner"
+          action={
+            <button
+              type="button"
+              onClick={() => onNavigate('travel')}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#3F7FB8] transition-colors hover:text-[#2D679B] whitespace-nowrap dark:text-[#A9D1F5]"
+            >
+              Open Travel Planner
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          }
+        />
+
+        {upcomingTrips.length === 0 ? (
+          <EmptyState
+            title="No upcoming trips planned"
+            description="Plan your next getaway with dates, itineraries, checklists, and INR expenses."
+            actionLabel="Open Travel Planner"
+            onAction={() => onNavigate('travel')}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {upcomingTrips.map((trip) => {
+              const st = PASTEL_STYLES[trip.color];
+              const ds = getTripDateStatus(trip, todayISO);
+              return (
+                <button
+                  key={trip.id}
+                  type="button"
+                  onClick={() => (onOpenTrip ? onOpenTrip(trip.id) : onNavigate('travel'))}
+                  className="flex flex-col justify-between rounded-xl border border-[#EFECE4] bg-[#FAF9F6] p-4 text-left transition-colors hover:border-[#CBC4F0] dark:border-[#262939] dark:bg-[#13141B] dark:hover:border-[#4B407A]"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${st.softBg} ${st.softText}`}
+                        >
+                          <Plane className="h-3.5 w-3.5" />
+                        </span>
+                        <p className="break-words text-[14.5px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+                          {trip.destination}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${st.softBg} ${st.softText}`}
+                      >
+                        {trip.status}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[12.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                      {formatTripDatesLabel(trip.startDate, trip.endDate)}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECE4] pt-2.5 dark:border-[#262939]">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                        ds.kind === 'ongoing'
+                          ? 'bg-[#E3F4EC] text-[#1F6A4E] dark:bg-[#1E332C] dark:text-[#9CE0C5]'
+                          : ds.kind === 'upcoming'
+                            ? 'bg-[#E5F1FA] text-[#2D679B] dark:bg-[#1E2E3F] dark:text-[#A9D1F5]'
+                            : 'bg-[#F7F0DF] text-[#7F5C1E] dark:bg-[#332B1F] dark:text-[#EED096]'
+                      }`}
+                    >
+                      {ds.label}
+                    </span>
+                    <span className="font-mono text-[12.5px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                      {formatINR(trip.budget)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

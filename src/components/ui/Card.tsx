@@ -70,12 +70,23 @@ export function Modal({
   title,
   onClose,
   children,
+  maxWidthClass = 'max-w-md',
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  maxWidthClass?: string;
 }) {
+  React.useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -87,7 +98,7 @@ export function Modal({
       aria-label={title}
     >
       <div
-        className="view-enter w-full max-w-md rounded-2xl border border-[#E6E2D8] bg-white p-6 shadow-xl dark:border-[#2C2F40] dark:bg-[#1C1E2A]"
+        className={`view-enter max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-[#E6E2D8] bg-white p-6 shadow-xl dark:border-[#2C2F40] dark:bg-[#1C1E2A]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between gap-4">

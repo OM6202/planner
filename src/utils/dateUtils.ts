@@ -35,8 +35,10 @@ export function getDayNumber(isoDate: string): number {
 }
 
 export function formatReadableDate(isoDate: string, includeYear = true): string {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '—';
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
+  if (Number.isNaN(dt.getTime())) return isoDate;
   return dt.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -138,3 +140,73 @@ export function buildMonthGrid(year: number, monthIndex: number): CalendarCell[]
 export function generateId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
+export function isValidISODate(value: string): boolean {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return (
+    dt.getFullYear() === y &&
+    dt.getMonth() === m - 1 &&
+    dt.getDate() === d
+  );
+}
+
+export function parseTimeToMinutes(time24: string): number | null {
+  if (!time24 || typeof time24 !== 'string') return null;
+  const trimmed = time24.trim();
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h === 24 && m === 0) return 1440;
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
+
+export function minutesToTime24(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(1440, Math.round(totalMinutes)));
+  if (clamped === 1440) return '00:00';
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function parseDurationMinutes(duration: string): number {
+  if (!duration || typeof duration !== 'string') return 45;
+  const lower = duration.trim().toLowerCase();
+  // Match compound "1 hr 30 min" / "1h 15m"
+  const compound = lower.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\s*(\d+)\s*(?:m|min|mins|minute|minutes)?/);
+  if (compound) {
+    const total = Math.round(Number(compound[1]) * 60 + Number(compound[2]));
+    return total > 0 ? total : 45;
+  }
+  const hoursOnly = lower.match(/^(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)$/);
+  if (hoursOnly) {
+    const total = Math.round(Number(hoursOnly[1]) * 60);
+    return total > 0 ? total : 45;
+  }
+  const minsOnly = lower.match(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)?/);
+  if (minsOnly) {
+    const total = Math.round(Number(minsOnly[1]));
+    return total > 0 ? total : 45;
+  }
+  return 45;
+}
+
+export function formatDurationLabel(minutes: number): string {
+  const safe = Math.max(1, Math.round(minutes));
+  return `${safe} min`;
+}
+
+export function formatDurationCompact(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes));
+  if (safe === 0) return '0h';
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+

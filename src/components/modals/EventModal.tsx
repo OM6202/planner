@@ -8,12 +8,14 @@ export function EventModal({
   open,
   onClose,
   onSave,
+  onDelete,
   editingEvent,
   defaultDate,
 }: {
   open: boolean;
   onClose: () => void;
   onSave: (data: Omit<CalendarEvent, 'id'>, editingId?: string) => void;
+  onDelete?: (id: string) => void;
   editingEvent?: CalendarEvent | null;
   defaultDate: string;
 }) {
@@ -55,6 +57,10 @@ export function EventModal({
     e.preventDefault();
     if (!title.trim()) {
       setError('Please enter an event title.');
+      return;
+    }
+    if (endTime && startTime && endTime < startTime) {
+      setError('End time must be after start time.');
       return;
     }
     onSave(
@@ -132,7 +138,10 @@ export function EventModal({
             <input
               type="time"
               value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
+              onChange={(e) => {
+                setStartTime(e.target.value);
+                setError('');
+              }}
               className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
@@ -143,7 +152,10 @@ export function EventModal({
             <input
               type="time"
               value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
+              onChange={(e) => {
+                setEndTime(e.target.value);
+                setError('');
+              }}
               className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
@@ -163,26 +175,55 @@ export function EventModal({
         </div>
 
         <div>
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            Notes (optional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            placeholder="Details, links, or reminders..."
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
+          />
+        </div>
+
+        <div>
           <label className="mb-2 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Pastel accent
           </label>
           <PastelColorPicker value={color} onChange={setColor} />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
-          >
-            {editingEvent ? 'Save changes' : 'Save event'}
-          </button>
+        <div className="flex items-center justify-between gap-2.5 pt-2">
+          <div>
+            {editingEvent && onDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDelete(editingEvent.id);
+                  onClose();
+                }}
+                className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3.5 py-2 text-[13px] font-medium text-[#A13E65] transition-colors hover:bg-[#F5D8E4] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
+              >
+                Delete
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
+            >
+              {editingEvent ? 'Save changes' : 'Save event'}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>
