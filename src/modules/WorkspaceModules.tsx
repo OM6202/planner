@@ -12,17 +12,6 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import type { PastelColor, TaskItem, TimeBlock } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
 import { PASTEL_STYLES } from '../data/seedData';
@@ -32,8 +21,6 @@ import {
   formatDurationLabel,
   formatReadableDate,
   formatTime12h,
-  getDayShortLabel,
-  getLastNDays,
   isValidISODate,
   minutesToTime24,
   parseDurationMinutes,
@@ -41,6 +28,7 @@ import {
 } from '../utils/dateUtils';
 import { Card, CardHeader, EmptyState } from '../components/ui/Card';
 import { PomodoroTimer } from '../components/study/PomodoroTimer';
+import { AnalyticsHubView } from './AnalyticsHubView';
 
 const TIMELINE_START_HOUR = 5; // 5 AM
 const TIMELINE_END_HOUR = 24; // 12 AM (midnight)
@@ -1847,170 +1835,7 @@ export function StudyPlannerView() {
   );
 }
 
-/* 4. Statistics */
+/* 4. Statistics / Analytics Hub */
 export function StatisticsView() {
-  const { state, todayISO } = usePlanner();
-  const isDark = state.theme === 'dark';
-  const last7 = getLastNDays(7, todayISO);
-
-  const habitSeries = last7.map((iso) => ({
-    day: getDayShortLabel(iso),
-    completed: state.habits.filter((h) => h.completedDates.includes(iso)).length,
-  }));
-
-  const studySeries = state.studySubjects.map((s) => ({
-    subject: s.subject,
-    hours: s.hours,
-    target: s.targetHours,
-  }));
-
-  const completedTasks = state.tasks.filter((t) => t.completed).length;
-
-  return (
-    <div className="view-enter mx-auto max-w-[1160px] space-y-6">
-      <div>
-        <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-          Statistics
-        </h1>
-        <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
-          Gentle visual overview of your tasks, habits, and study time.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className="planner-card p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Total tasks</p>
-          <p className="mt-1.5 font-mono text-[24px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {state.tasks.length}
-          </p>
-        </div>
-        <div className="planner-card p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Completed</p>
-          <p className="mt-1.5 font-mono text-[24px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {completedTasks}
-          </p>
-        </div>
-        <div className="planner-card p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Active habits</p>
-          <p className="mt-1.5 font-mono text-[24px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {state.habits.length}
-          </p>
-        </div>
-        <div className="planner-card p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">2027 events</p>
-          <p className="mt-1.5 font-mono text-[24px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {state.events.length}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Habit consistency (7 days)" subtitle="Habits completed per day" />
-          {state.habits.length === 0 ? (
-            <EmptyState
-              title="No habits tracked yet"
-              description="Add habits in the Habit Tracker to see your 7-day consistency chart."
-            />
-          ) : (
-            <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={habitSeries} margin={{ top: 10, right: 12, left: -24, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2A2D3E' : '#ECE8DF'}
-                  />
-                  <XAxis
-                    dataKey="day"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 12 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="completed"
-                    name="Habits done"
-                    stroke="#5BB693"
-                    fill="#5BB693"
-                    fillOpacity={0.22}
-                    strokeWidth={2.5}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader title="Study hours by subject" subtitle="Logged vs weekly target" />
-          {state.studySubjects.length === 0 ? (
-            <EmptyState
-              title="No study subjects yet"
-              description="Add subjects in the Study Planner to compare logged hours against targets."
-            />
-          ) : (
-            <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={studySeries} margin={{ top: 10, right: 12, left: -24, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2A2D3E' : '#ECE8DF'}
-                  />
-                  <XAxis
-                    dataKey="subject"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 12 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                    }}
-                  />
-                  <Bar
-                    dataKey="hours"
-                    name="Logged"
-                    fill="#8E78DB"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
-                  />
-                  <Bar
-                    dataKey="target"
-                    name="Target"
-                    fill={isDark ? '#2E3245' : '#E3DFD6'}
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-      </div>
-    </div>
-  );
+  return <AnalyticsHubView />;
 }
