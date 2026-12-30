@@ -10,11 +10,13 @@ import {
   Download,
   Pencil,
   Percent,
+  PiggyBank,
   Plus,
   RefreshCw,
   Search,
   Target,
   Trash2,
+  TrendingUp,
   Wallet,
   X,
 } from 'lucide-react';
@@ -45,7 +47,6 @@ import {
   escapeCsvCell,
 } from '../utils/reportExportUtils';
 import { Card, CardHeader, EmptyState, Modal } from '../components/ui/Card';
-import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 
 const EXPENSE_CATEGORIES = [
   'Food',
@@ -230,7 +231,7 @@ function CategoryCombobox({
     <div ref={containerRef} className="relative">
       <label
         htmlFor={id}
-        className="text-[12px] font-medium text-[var(--text-secondary)]"
+        className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]"
       >
         {label}
       </label>
@@ -255,7 +256,7 @@ function CategoryCombobox({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="planner-input pr-10 text-[13px]"
+          className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] py-2.5 pl-3 pr-10 text-[13px] text-[#1E1B2E] outline-none transition-colors focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
         />
         <button
           type="button"
@@ -270,7 +271,7 @@ function CategoryCombobox({
               inputRef.current?.focus();
             }
           }}
-          className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#EAE7DF] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
         >
           <ChevronDown
             className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
@@ -284,10 +285,10 @@ function CategoryCombobox({
           id={`${id}-listbox`}
           role="listbox"
           aria-label={`${label} options`}
-          className="relative z-30 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] p-1 shadow-[var(--shadow-popover)]"
+          className="mt-1.5 w-full max-h-56 overflow-y-auto rounded-xl border border-[#E6E2D8] bg-white p-1 shadow-lg z-30 relative dark:border-[#2C2F40] dark:bg-[#1C1E2A]"
         >
           {filteredOptions.length === 0 && !showCustomAction ? (
-            <p className="px-3 py-2.5 text-[12px] text-[var(--text-muted)]">
+            <p className="px-3 py-2.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
               No matching category. Type a custom name above.
             </p>
           ) : (
@@ -303,18 +304,18 @@ function CategoryCombobox({
                   aria-selected={isSelected}
                   onMouseEnter={() => setHighlightedIndex(idx)}
                   onClick={() => selectValue(option)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[13px] transition-colors ${
                     isSelected
-                      ? 'bg-[var(--accent-brand-soft)] font-medium text-[var(--accent-brand-text)]'
+                      ? 'bg-[#EFEBF9] font-medium text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
                       : isHighlighted
-                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                      ? 'bg-[#FAF9F6] text-[#1E1B2E] dark:bg-[#242736] dark:text-[#F2F0F7]'
+                      : 'text-[#1E1B2E] hover:bg-[#FAF9F6] dark:text-[#F2F0F7] dark:hover:bg-[#242736]'
                   }`}
                 >
                   <span className="truncate">{option}</span>
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="flex items-center gap-1.5 shrink-0">
                     {isCustom && (
-                      <span className="text-[10.5px] text-[var(--text-muted)]">Custom</span>
+                      <span className="text-[10px] text-[#8E89A3]">Custom</span>
                     )}
                     {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
                   </span>
@@ -330,10 +331,10 @@ function CategoryCombobox({
               aria-selected={false}
               onMouseEnter={() => setHighlightedIndex(filteredOptions.length)}
               onClick={() => selectValue(trimmedValue)}
-              className={`mt-0.5 flex w-full items-center gap-1.5 rounded-lg border-t border-[var(--divider)] px-3 py-2 text-left text-[13px] font-medium text-[var(--accent-brand-text)] transition-colors ${
+              className={`mt-0.5 flex w-full items-center gap-1.5 rounded-lg border-t border-[#ECE8DF] px-3 py-2.5 text-left text-[13px] font-medium text-[#5A42A8] transition-colors dark:border-[#2C2F40] dark:text-[#CFC3FA] ${
                 highlightedIndex === filteredOptions.length
-                  ? 'bg-[var(--accent-brand-soft)]'
-                  : 'hover:bg-[var(--accent-brand-soft)]/70'
+                  ? 'bg-[#EFEBF9] dark:bg-[#2A2542]'
+                  : 'hover:bg-[#EFEBF9]/70 dark:hover:bg-[#2A2542]/70'
               }`}
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
@@ -343,7 +344,7 @@ function CategoryCombobox({
         </div>
       )}
 
-      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+      <p className="mt-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
         Tap to pick a category or type a custom one.
       </p>
     </div>
@@ -466,10 +467,10 @@ export function getBudgetAlert(spent: number, limit: number): BudgetAlertInfo {
       label: 'Budget exceeded',
       pct: rawPct,
       displayPct,
-      barColor: 'var(--semantic-danger)',
+      barColor: '#C95F86',
       badgeClass:
-        'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)]',
-      textClass: 'text-[var(--semantic-danger-text)]',
+        'border-[#F2D0DE] bg-[#FAE8EF] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]',
+      textClass: 'text-[#A13E65] dark:text-[#F4B8CE]',
     };
   }
   if (safeLimit > 0 && rawPct >= 80) {
@@ -478,10 +479,10 @@ export function getBudgetAlert(spent: number, limit: number): BudgetAlertInfo {
       label: 'Warning',
       pct: rawPct,
       displayPct,
-      barColor: 'var(--semantic-warning)',
+      barColor: '#D69A32',
       badgeClass:
-        'border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)]',
-      textClass: 'text-[var(--semantic-warning-text)]',
+        'border-[#F0DFB6] bg-[#FCF3DC] text-[#8F6519] dark:border-[#4D3D1F] dark:bg-[#352B17] dark:text-[#F1CF83]',
+      textClass: 'text-[#8F6519] dark:text-[#F1CF83]',
     };
   }
   return {
@@ -489,10 +490,10 @@ export function getBudgetAlert(spent: number, limit: number): BudgetAlertInfo {
     label: 'On track',
     pct: rawPct,
     displayPct,
-    barColor: 'var(--semantic-success)',
+    barColor: PASTEL_STYLES.mint.barHex,
     badgeClass:
-      'border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]',
-    textClass: 'text-[var(--semantic-success-text)]',
+      'border-[#C6E8D9] bg-[#E3F4EC] text-[#236E52] dark:border-[#2B4E42] dark:bg-[#1C332B] dark:text-[#9BE0C4]',
+    textClass: 'text-[#236E52] dark:text-[#9BE0C4]',
   };
 }
 
@@ -1172,118 +1173,115 @@ export function FinanceTrackerView() {
   const axisTick = { fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 };
 
   return (
-    <PageContainer size="wide">
+    <div className="mx-auto max-w-[1280px] space-y-6 view-enter">
       {/* Header & Month Navigation */}
-      <WorkspaceHeader
-        editorial
-        eyebrow={formatMonthLabel(selectedMonth)}
-        title="Finance Tracker"
-        description="Indian Rupees (₹) · Income, expenses, and monthly budgets."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 shadow-[var(--shadow-xs)]">
-              <button
-                type="button"
-                onClick={handlePrevMonth}
-                aria-label="Previous month"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Finance Tracker
+          </h1>
+          <p className="mt-0.5 text-[14px] text-[#7B758A] dark:text-[#8E89A3]">
+            {formatMonthLabel(selectedMonth)} · Indian Rupees (₹) · Income, expenses, and monthly budgets
+          </p>
+        </div>
 
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                aria-label="Select month"
-                className="bg-transparent px-2 py-1 text-[13px] font-medium text-[var(--text-primary)] outline-none"
-              >
-                {availableMonths.map((ym) => (
-                  <option key={ym} value={ym} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                    {formatMonthLabel(ym)}
-                  </option>
-                ))}
-                <option value="all" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                  All months
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-xl border border-[#E6E2D8] bg-white p-0.5 dark:border-[#2C2F40] dark:bg-[#1C1E2A]">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              aria-label="Previous month"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5B556B] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              aria-label="Select month"
+              className="bg-transparent px-2 py-1 text-[13px] font-medium text-[#1E1B2E] outline-none dark:text-[#F2F0F7]"
+            >
+              {availableMonths.map((ym) => (
+                <option key={ym} value={ym} className="bg-white dark:bg-[#1C1E2A]">
+                  {formatMonthLabel(ym)}
                 </option>
-              </select>
-
-              <button
-                type="button"
-                onClick={handleNextMonth}
-                aria-label="Next month"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <input
-              type="month"
-              value={isSingleMonth ? selectedMonth : ''}
-              onChange={(e) => {
-                if (e.target.value) setSelectedMonth(e.target.value);
-              }}
-              aria-label="Jump to any month"
-              title="Jump to any month"
-              className="planner-input w-auto px-2.5 py-2 text-[12px] font-medium text-[var(--text-secondary)]"
-            />
-
-            {selectedMonth !== currentMonth && (
-              <button
-                type="button"
-                onClick={() => setSelectedMonth(currentMonth)}
-                className="planner-btn planner-btn-secondary py-2 text-[12px]"
-              >
-                This month
-              </button>
-            )}
-
-            {user && (
-              <button
-                type="button"
-                onClick={handleRefreshAll}
-                disabled={refreshing || budgetsLoading}
-                aria-label="Refresh finance data"
-                title="Refresh transactions and budgets"
-                className="planner-btn planner-btn-secondary h-9 w-9 p-0"
-              >
-                <RefreshCw className={`h-4 w-4 ${refreshing || budgetsLoading ? 'animate-spin' : ''}`} />
-              </button>
-            )}
+              ))}
+              <option value="all" className="bg-white dark:bg-[#1C1E2A]">
+                All months
+              </option>
+            </select>
 
             <button
               type="button"
-              onClick={() => openAddModal('expense')}
-              className="planner-btn planner-btn-primary shrink-0"
+              onClick={handleNextMonth}
+              aria-label="Next month"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5B556B] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
             >
-              <Plus className="h-4 w-4" />
-              Add transaction
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
-        }
-      />
+
+          <input
+            type="month"
+            value={isSingleMonth ? selectedMonth : ''}
+            onChange={(e) => {
+              if (e.target.value) setSelectedMonth(e.target.value);
+            }}
+            aria-label="Jump to any month"
+            title="Jump to any month"
+            className="rounded-xl border border-[#E6E2D8] bg-white px-2.5 py-2 text-[12px] font-medium text-[#5B556B] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8]"
+          />
+
+          {selectedMonth !== currentMonth && (
+            <button
+              type="button"
+              onClick={() => setSelectedMonth(currentMonth)}
+              className="rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 text-[12px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap"
+            >
+              This month
+            </button>
+          )}
+
+          {user && (
+            <button
+              type="button"
+              onClick={handleRefreshAll}
+              disabled={refreshing || budgetsLoading}
+              aria-label="Refresh finance data"
+              title="Refresh transactions and budgets"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] bg-white text-[#5B556B] hover:bg-[#F2F0EA] disabled:opacity-50 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing || budgetsLoading ? 'animate-spin' : ''}`} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => openAddModal('expense')}
+            className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            Add transaction
+          </button>
+        </div>
+      </div>
 
       {/* Soft error notices (transactions / budgets) */}
-      {cloudStatus === 'error' && cloudError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-3 text-[13px] text-[var(--semantic-danger-text)]"
-        >
+      {(cloudStatus === 'error' && cloudError) && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-3 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
           <span>Transaction sync error: {cloudError}</span>
         </div>
       )}
 
       {budgetsError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-3 text-[13px] text-[var(--semantic-danger-text)]"
-        >
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-3 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
           <span>{budgetsError}</span>
           {user && (
             <button
               type="button"
               onClick={() => void loadBudgets(user.id)}
-              className="planner-btn planner-btn-secondary py-1.5 text-[12px]"
+              className="rounded-lg border border-[#D99BB3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#A13E65] hover:bg-[#FDF2F6] dark:border-[#6A3E56] dark:bg-[#261821] dark:text-[#F4B8CE]"
             >
               Retry
             </button>
@@ -1291,256 +1289,244 @@ export function FinanceTrackerView() {
         </div>
       )}
 
-      {/* Unified Cash Flow & Budget Summary Surfaces */}
-      <div className="space-y-4">
-        <div className="planner-card overflow-hidden">
-          <div className="grid grid-cols-2 lg:grid-cols-4">
-            <div className="p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Total income
-                </span>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--semantic-success)]" />
-              </div>
-              <p className="mt-2 font-mono text-[20px] font-semibold tabular-nums text-[var(--semantic-success-text)] sm:text-[24px]">
-                {formatINR(totalIncome)}
-              </p>
-            </div>
-
-            <div className="border-l border-[var(--divider)] p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Total expenses
-                </span>
-                <ArrowDownRight className="h-4 w-4 shrink-0 text-[var(--semantic-danger)]" />
-              </div>
-              <p className="mt-2 font-mono text-[20px] font-semibold tabular-nums text-[var(--semantic-danger-text)] sm:text-[24px]">
-                {formatINR(totalExpenses)}
-              </p>
-            </div>
-
-            <div className="border-t border-[var(--divider)] p-4 sm:p-5 lg:border-l lg:border-t-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Net savings
-                </span>
-                <Wallet className="h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]" />
-              </div>
-              <p
-                className={`mt-2 font-mono text-[20px] font-semibold tabular-nums sm:text-[24px] ${
-                  netSavings >= 0
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--semantic-danger-text)]'
-                }`}
-              >
-                {formatINR(netSavings)}
-              </p>
-            </div>
-
-            <div className="border-l border-t border-[var(--divider)] p-4 sm:p-5 lg:border-t-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Savings rate
-                </span>
-                <Percent className="h-4 w-4 shrink-0 text-[var(--semantic-info)]" />
-              </div>
-              <p
-                className={`mt-2 font-mono text-[20px] font-semibold tabular-nums sm:text-[24px] ${
-                  savingsRate !== null && savingsRate < 0
-                    ? 'text-[var(--semantic-danger-text)]'
-                    : 'text-[var(--text-primary)]'
-                }`}
-              >
-                {savingsRate === null ? '—' : `${savingsRate}%`}
-              </p>
-              <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
-                {savingsRate === null
-                  ? 'Add income to compute rate'
-                  : savingsRate >= 20
-                  ? 'Healthy monthly cushion'
-                  : savingsRate >= 0
-                  ? 'Positive net cash flow'
-                  : 'Expenses exceed income'}
-              </p>
+      {/* 6 KPI Dashboard Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Total income
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E3F4EC] text-[#236E52] dark:bg-[#1C332B] dark:text-[#9BE0C4]">
+              <ArrowUpRight className="h-4 w-4" />
             </div>
           </div>
-        </div>
+          <p className="mt-2 font-mono text-[24px] font-semibold tabular-nums text-[#236E52] dark:text-[#9BE0C4]">
+            {formatINR(totalIncome)}
+          </p>
+        </Card>
 
-        <div className="planner-card overflow-hidden">
-          <div className="grid grid-cols-1 divide-y divide-[var(--divider)] md:grid-cols-2 md:divide-x md:divide-y-0">
-            <div className="p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Monthly budget
-                </span>
-                {isSingleMonth && user && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      explicitOverallBudget
-                        ? openEditBudgetModal(explicitOverallBudget)
-                        : openAddBudgetModal('overall')
-                    }
-                    aria-label="Set or edit overall monthly budget"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {isSingleMonth && !user && !editingLegacyBudget && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLegacyBudgetInput(String(state.monthlyBudget));
-                      setEditingLegacyBudget(true);
-                    }}
-                    aria-label="Edit local default budget"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {!isSingleMonth ? (
-                <>
-                  <p className="mt-2 text-[17px] font-semibold text-[var(--text-secondary)]">
-                    Select a month
-                  </p>
-                  <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
-                    Budgets are tracked per calendar month
-                  </p>
-                </>
-              ) : !user && editingLegacyBudget ? (
-                <div className="mt-2 flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    aria-label="Local default monthly budget in INR"
-                    value={legacyBudgetInput}
-                    onChange={(e) => setLegacyBudgetInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') saveLegacyBudget();
-                    }}
-                    className="planner-input py-1.5 font-mono text-[13px] tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    onClick={saveLegacyBudget}
-                    className="planner-btn planner-btn-primary py-2 text-[12px]"
-                  >
-                    Save
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="mt-2 font-mono text-[22px] font-semibold tabular-nums text-[var(--text-primary)] sm:text-[24px]">
-                    {effectiveOverallBudget > 0 ? formatINR(effectiveOverallBudget) : 'Not set'}
-                  </p>
-                  <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
-                    {explicitOverallBudget
-                      ? `${formatMonthLabel(selectedMonth)} target`
-                      : usingLegacyFallback
-                      ? 'Legacy default from profile'
-                      : 'Set an overall limit below'}
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div className="p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
-                  Remaining budget
-                </span>
-                {overallAlert && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${overallAlert.textClass}`}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: overallAlert.barColor }}
-                    />
-                    {overallAlert.label}
-                  </span>
-                )}
-              </div>
-
-              {!isSingleMonth || effectiveOverallBudget <= 0 ? (
-                <>
-                  <p className="mt-2 font-mono text-[22px] font-semibold tabular-nums text-[var(--text-muted)] sm:text-[24px]">
-                    —
-                  </p>
-                  <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
-                    {!isSingleMonth ? 'Pick a single month' : 'No monthly budget configured'}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p
-                    className={`mt-2 font-mono text-[22px] font-semibold tabular-nums sm:text-[24px] ${
-                      overallBudgetRemaining < 0
-                        ? 'text-[var(--semantic-danger-text)]'
-                        : 'text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {formatINR(overallBudgetRemaining)}
-                  </p>
-                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                    <div
-                      className="dashboard-bar-fill h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, Math.max(0, overallAlert?.pct ?? 0))}%`,
-                        backgroundColor: overallAlert?.barColor ?? 'var(--semantic-success)',
-                      }}
-                    />
-                  </div>
-                  <p
-                    className={`mt-1.5 font-mono text-[11.5px] tabular-nums ${
-                      overallAlert?.textClass ?? 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {overallBudgetRemaining < 0
-                      ? `Over by ${formatINR(Math.abs(overallBudgetRemaining))} · ${overallAlert?.displayPct} used`
-                      : `${overallAlert?.displayPct} used of ${formatINR(effectiveOverallBudget)}`}
-                  </p>
-                </>
-              )}
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Total expenses
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAE8EF] text-[#A13E65] dark:bg-[#382330] dark:text-[#F4B8CE]">
+              <ArrowDownRight className="h-4 w-4" />
             </div>
           </div>
-        </div>
+          <p className="mt-2 font-mono text-[24px] font-semibold tabular-nums text-[#A13E65] dark:text-[#F4B8CE]">
+            {formatINR(totalExpenses)}
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Net savings
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+              <Wallet className="h-4 w-4" />
+            </div>
+          </div>
+          <p
+            className={`mt-2 font-mono text-[24px] font-semibold tabular-nums ${
+              netSavings >= 0
+                ? 'text-[#1E1B2E] dark:text-[#F2F0F7]'
+                : 'text-[#A13E65] dark:text-[#F4B8CE]'
+            }`}
+          >
+            {formatINR(netSavings)}
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Savings rate
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6F1FA] text-[#28638F] dark:bg-[#1E2E3D] dark:text-[#9FD0F2]">
+              <Percent className="h-4 w-4" />
+            </div>
+          </div>
+          <p
+            className={`mt-2 font-mono text-[24px] font-semibold tabular-nums ${
+              savingsRate !== null && savingsRate < 0
+                ? 'text-[#A13E65] dark:text-[#F4B8CE]'
+                : 'text-[#1E1B2E] dark:text-[#F2F0F7]'
+            }`}
+          >
+            {savingsRate === null ? '—' : `${savingsRate}%`}
+          </p>
+          <p className="mt-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+            {savingsRate === null
+              ? 'Add income to compute rate'
+              : savingsRate >= 20
+              ? 'Healthy monthly cushion'
+              : savingsRate >= 0
+              ? 'Positive net cash flow'
+              : 'Expenses exceed income'}
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Monthly budget
+            </span>
+            {isSingleMonth && user && (
+              <button
+                type="button"
+                onClick={() =>
+                  explicitOverallBudget
+                    ? openEditBudgetModal(explicitOverallBudget)
+                    : openAddBudgetModal('overall')
+                }
+                aria-label="Set or edit overall monthly budget"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {isSingleMonth && !user && !editingLegacyBudget && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLegacyBudgetInput(String(state.monthlyBudget));
+                  setEditingLegacyBudget(true);
+                }}
+                aria-label="Edit local default budget"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {!isSingleMonth ? (
+            <>
+              <p className="mt-2 text-[17px] font-semibold text-[#7B758A] dark:text-[#8E89A3]">
+                Select a month
+              </p>
+              <p className="mt-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+                Budgets are tracked per calendar month
+              </p>
+            </>
+          ) : !user && editingLegacyBudget ? (
+            <div className="mt-2 flex items-center gap-1.5">
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={legacyBudgetInput}
+                onChange={(e) => setLegacyBudgetInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveLegacyBudget();
+                }}
+                className="w-full rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              />
+              <button
+                type="button"
+                onClick={saveLegacyBudget}
+                className="rounded-lg bg-[#735BC4] px-2.5 py-1.5 text-[12px] font-medium text-white shrink-0"
+              >
+                Save
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="mt-2 font-mono text-[24px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                {effectiveOverallBudget > 0 ? formatINR(effectiveOverallBudget) : 'Not set'}
+              </p>
+              <p className="mt-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+                {explicitOverallBudget
+                  ? `${formatMonthLabel(selectedMonth)} target`
+                  : usingLegacyFallback
+                  ? 'Legacy default from profile'
+                  : 'Set an overall limit below'}
+              </p>
+            </>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+              Remaining budget
+            </span>
+            {overallAlert ? (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${overallAlert.badgeClass}`}
+              >
+                {overallAlert.label}
+              </span>
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FCF3DC] text-[#8F6519] dark:bg-[#352B17] dark:text-[#F1CF83]">
+                <PiggyBank className="h-4 w-4" />
+              </div>
+            )}
+          </div>
+
+          {!isSingleMonth || effectiveOverallBudget <= 0 ? (
+            <>
+              <p className="mt-2 font-mono text-[24px] font-semibold tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
+                —
+              </p>
+              <p className="mt-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+                {!isSingleMonth ? 'Pick a single month' : 'No monthly budget configured'}
+              </p>
+            </>
+          ) : (
+            <>
+              <p
+                className={`mt-2 font-mono text-[24px] font-semibold tabular-nums ${
+                  overallBudgetRemaining < 0
+                    ? 'text-[#A13E65] dark:text-[#F4B8CE]'
+                    : 'text-[#1E1B2E] dark:text-[#F2F0F7]'
+                }`}
+              >
+                {formatINR(overallBudgetRemaining)}
+              </p>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#EFECE5] dark:bg-[#242736]">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, overallAlert?.pct ?? 0))}%`,
+                    backgroundColor: overallAlert?.barColor ?? PASTEL_STYLES.mint.barHex,
+                  }}
+                />
+              </div>
+              <p className={`mt-1 font-mono text-[11px] tabular-nums ${overallAlert?.textClass ?? 'text-[#7B758A] dark:text-[#8E89A3]'}`}>
+                {overallBudgetRemaining < 0
+                  ? `Over by ${formatINR(Math.abs(overallBudgetRemaining))} · ${overallAlert?.displayPct} used`
+                  : `${overallAlert?.displayPct} used of ${formatINR(effectiveOverallBudget)}`}
+              </p>
+            </>
+          )}
+        </Card>
       </div>
 
       {/* Budget Alert Banner */}
       {activeAlerts.length > 0 && (
-        <div
-          role="status"
-          className="rounded-2xl border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)]/75 p-4"
-        >
+        <div className="rounded-2xl border border-[#F0DFB6] bg-[#FCF3DC]/70 p-4 dark:border-[#4D3D1F] dark:bg-[#352B17]/50">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--semantic-warning-text)]" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] font-semibold text-[var(--semantic-warning-text)]">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8F6519] dark:text-[#F1CF83]" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-[13px] font-semibold text-[#5C4110] dark:text-[#F7DFA4]">
                 Budget alert{activeAlerts.length > 1 ? 's' : ''} for {formatMonthLabel(selectedMonth)}
               </p>
-              <ul className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1.5">
+              <div className="flex flex-wrap gap-2">
                 {activeAlerts.map((item) => (
-                  <li
+                  <span
                     key={item.id}
-                    className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${item.alert.textClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[12px] font-medium ${item.alert.badgeClass}`}
                   >
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.alert.barColor }}
-                    />
                     <span>{item.scope}:</span>
                     <span className="font-mono tabular-nums">
                       {formatINR(item.spent)} / {formatINR(item.limit)} ({item.alert.displayPct})
                     </span>
-                  </li>
+                  </span>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -1548,12 +1534,12 @@ export function FinanceTrackerView() {
 
       {/* Monthly & Category Budgets Section */}
       <Card>
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
-              Monthly &amp; category budgets
+            <h2 className="text-[16px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+              Monthly & category budgets
             </h2>
-            <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">
+            <p className="mt-0.5 text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
               {isSingleMonth
                 ? `Scoped to ${formatMonthLabel(selectedMonth)} · Alerts at 80% warning and 100% exceeded`
                 : 'Select a specific month above to manage budgets and track alerts'}
@@ -1563,14 +1549,14 @@ export function FinanceTrackerView() {
           {isSingleMonth && user && (
             <div className="flex flex-wrap items-center gap-2">
               {(budgetsLoading || budgetsSaving) && (
-                <span className="text-[12px] text-[var(--text-muted)]">
+                <span className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                   {budgetsSaving ? 'Saving…' : 'Loading…'}
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => openAddBudgetModal('category')}
-                className="planner-btn planner-btn-secondary py-2 text-[12.5px]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-[12px] font-medium text-[#1E1B2E] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:hover:bg-[#242736] whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add category budget
@@ -1579,7 +1565,7 @@ export function FinanceTrackerView() {
                 <button
                   type="button"
                   onClick={() => openAddBudgetModal('overall')}
-                  className="planner-btn planner-btn-primary py-2 text-[12.5px]"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap"
                 >
                   <Target className="h-3.5 w-3.5" />
                   Set overall budget
@@ -1590,47 +1576,47 @@ export function FinanceTrackerView() {
         </div>
 
         {!isSingleMonth ? (
-          <EmptyState
-            compact
-            title="Select a month to manage budgets"
-            description="Overall and category budget limits are tracked per calendar month."
-            actionLabel={`Jump to ${formatMonthLabel(currentMonth)}`}
-            actionVariant="primary"
-            onAction={() => setSelectedMonth(currentMonth)}
-          />
+          <div className="rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 py-6 text-center dark:border-[#2C2F40] dark:bg-[#13141B]/60">
+            <p className="text-[13px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              Select a month to view or edit monthly and category budgets.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedMonth(currentMonth)}
+              className="mt-3 rounded-xl bg-[#735BC4] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#6149B0]"
+            >
+              Jump to {formatMonthLabel(currentMonth)}
+            </button>
+          </div>
         ) : !user ? (
-          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-5 text-[13px] text-[var(--text-secondary)]">
+          <div className="rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 py-5 text-[13px] text-[#5B556B] dark:border-[#2C2F40] dark:bg-[#13141B]/60 dark:text-[#B8B3C8]">
             Sign in to save per-month overall and category budgets in Supabase. Currently showing your
-            default local budget (<span className="font-mono tabular-nums">{formatINR(state.monthlyBudget)}</span>).
+            default local budget ({formatINR(state.monthlyBudget)}).
           </div>
         ) : (
           <div className="space-y-4">
             {/* Overall monthly budget row */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+            <div className="rounded-xl border border-[#ECE8DF] bg-[#FAF9F6] p-4 dark:border-[#2C2F40] dark:bg-[#13141B]/70">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[14px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                       Overall monthly budget
                     </span>
                     {usingLegacyFallback && (
-                      <span className="text-[11.5px] font-medium text-[var(--text-muted)]">
-                        · Legacy default
+                      <span className="rounded-full border border-[#E6E2D8] bg-white px-2 py-0.5 text-[10px] font-medium text-[#7B758A] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#8E89A3]">
+                        Legacy default
                       </span>
                     )}
                     {overallAlert && (
                       <span
-                        className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${overallAlert.textClass}`}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${overallAlert.badgeClass}`}
                       >
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: overallAlert.barColor }}
-                        />
                         {overallAlert.label}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                  <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
                     {effectiveOverallBudget > 0
                       ? `Spent ${formatINR(totalExpenses)} of ${formatINR(effectiveOverallBudget)} · ${
                           overallBudgetRemaining >= 0
@@ -1641,7 +1627,7 @@ export function FinanceTrackerView() {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {explicitOverallBudget ? (
                     confirmDeleteBudgetId === explicitOverallBudget.id ? (
                       <>
@@ -1649,16 +1635,16 @@ export function FinanceTrackerView() {
                           type="button"
                           disabled={budgetsSaving}
                           onClick={() => void handleDeleteBudget(explicitOverallBudget.id)}
-                          className="rounded-lg bg-[var(--semantic-danger-text)] px-2.5 py-1 text-[11.5px] font-medium text-white disabled:opacity-50"
+                          className="rounded-lg bg-[#A13E65] px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-50"
                         >
                           Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteBudgetId(null)}
-                          className="rounded-lg px-2 py-1 text-[11.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                          className="rounded-lg px-2 py-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]"
                         >
-                          Cancel
+                          No
                         </button>
                       </>
                     ) : (
@@ -1667,7 +1653,7 @@ export function FinanceTrackerView() {
                           type="button"
                           onClick={() => openEditBudgetModal(explicitOverallBudget)}
                           aria-label="Edit overall monthly budget"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#EAE7DF] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -1675,7 +1661,7 @@ export function FinanceTrackerView() {
                           type="button"
                           onClick={() => setConfirmDeleteBudgetId(explicitOverallBudget.id)}
                           aria-label="Delete overall monthly budget"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1685,7 +1671,7 @@ export function FinanceTrackerView() {
                     <button
                       type="button"
                       onClick={() => openAddBudgetModal('overall')}
-                      className="planner-btn planner-btn-secondary py-1.5 text-[12px] text-[var(--accent-brand-text)]"
+                      className="rounded-lg border border-[#E6E2D8] bg-white px-2.5 py-1 text-[12px] font-medium text-[#5A42A8] hover:bg-[#EFEBF9] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#CFC3FA] dark:hover:bg-[#2A2542]"
                     >
                       {usingLegacyFallback ? 'Set month budget' : 'Set limit'}
                     </button>
@@ -1694,18 +1680,18 @@ export function FinanceTrackerView() {
               </div>
 
               {effectiveOverallBudget > 0 && (
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-hover)]">
+                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EAE7DF] dark:bg-[#242736]">
                   <div
-                    className="dashboard-bar-fill h-full rounded-full"
+                    className="h-full rounded-full transition-all duration-300"
                     style={{
                       width: `${Math.min(100, Math.max(0, overallAlert?.pct ?? 0))}%`,
-                      backgroundColor: overallAlert?.barColor ?? 'var(--semantic-success)',
+                      backgroundColor: overallAlert?.barColor ?? PASTEL_STYLES.mint.barHex,
                     }}
                   />
                 </div>
               )}
               {usingLegacyFallback && (
-                <p className="mt-2 text-[11.5px] text-[var(--text-muted)]">
+                <p className="mt-2 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
                   Using your profile&apos;s default budget read-only until you set a budget specifically
                   for {formatMonthLabel(selectedMonth)}. Your profile default is never overwritten.
                 </p>
@@ -1714,7 +1700,7 @@ export function FinanceTrackerView() {
 
             {/* Category budgets grid */}
             {categoryBudgetRows.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-hairline)] px-4 py-5 text-center text-[13px] text-[var(--text-muted)]">
+              <div className="rounded-xl border border-dashed border-[#E6E2D8] px-4 py-5 text-center text-[13px] text-[#7B758A] dark:border-[#2C2F40] dark:text-[#8E89A3]">
                 No category budgets for {formatMonthLabel(selectedMonth)} yet. Add one (e.g., Food,
                 Housing, Transport) to track category-level alerts.
               </div>
@@ -1723,47 +1709,43 @@ export function FinanceTrackerView() {
                 {categoryBudgetRows.map(({ budget, spent, remaining, alert }) => (
                   <div
                     key={budget.id}
-                    className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                    className="rounded-xl border border-[#ECE8DF] bg-white p-3.5 dark:border-[#2C2F40] dark:bg-[#1C1E2A]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                          <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-[13px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                             {budget.category}
                           </span>
                           {alert && (
                             <span
-                              className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${alert.textClass}`}
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${alert.badgeClass}`}
                             >
-                              <span
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: alert.barColor }}
-                              />
                               {alert.label}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 font-mono text-[11.5px] tabular-nums text-[var(--text-muted)]">
+                        <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
                           {formatINR(spent)} / {formatINR(budget.amount)} ·{' '}
                           {alert ? `${alert.displayPct} used` : 'Limit ₹0'}
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         {confirmDeleteBudgetId === budget.id ? (
                           <>
                             <button
                               type="button"
                               disabled={budgetsSaving}
                               onClick={() => void handleDeleteBudget(budget.id)}
-                              className="rounded-lg bg-[var(--semantic-danger-text)] px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                              className="rounded-lg bg-[#A13E65] px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50"
                             >
                               Delete
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteBudgetId(null)}
-                              className="rounded-lg px-1.5 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                              className="rounded-lg px-1.5 py-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]"
                             >
                               No
                             </button>
@@ -1774,7 +1756,7 @@ export function FinanceTrackerView() {
                               type="button"
                               onClick={() => openEditBudgetModal(budget)}
                               aria-label={`Edit ${budget.category} budget`}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -1782,7 +1764,7 @@ export function FinanceTrackerView() {
                               type="button"
                               onClick={() => setConfirmDeleteBudgetId(budget.id)}
                               aria-label={`Delete ${budget.category} budget`}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1791,20 +1773,20 @@ export function FinanceTrackerView() {
                       </div>
                     </div>
 
-                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EFECE5] dark:bg-[#242736]">
                       <div
-                        className="dashboard-bar-fill h-full rounded-full"
+                        className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${Math.min(100, Math.max(0, alert?.pct ?? (spent > 0 ? 100 : 0)))}%`,
-                          backgroundColor: alert?.barColor ?? 'var(--semantic-danger)',
+                          backgroundColor: alert?.barColor ?? '#C95F86',
                         }}
                       />
                     </div>
                     <p
-                      className={`mt-2 font-mono text-[11.5px] tabular-nums ${
+                      className={`mt-1.5 font-mono text-[11px] tabular-nums ${
                         remaining < 0
-                          ? 'font-medium text-[var(--semantic-danger-text)]'
-                          : 'text-[var(--text-muted)]'
+                          ? 'font-medium text-[#A13E65] dark:text-[#F4B8CE]'
+                          : 'text-[#7B758A] dark:text-[#8E89A3]'
                       }`}
                     >
                       {remaining < 0
@@ -1828,7 +1810,6 @@ export function FinanceTrackerView() {
           />
           {categoryData.length === 0 ? (
             <EmptyState
-              compact
               title="No expenses recorded"
               description="Add an expense transaction to visualize your spending breakdown by category."
               actionLabel="Add expense"
@@ -1867,43 +1848,43 @@ export function FinanceTrackerView() {
               </div>
 
               {/* Real category breakdown table */}
-              <div className="overflow-x-auto border-t border-[var(--divider)] pt-3">
-                <table className="w-full min-w-[380px] text-left text-[12.5px]">
+              <div className="overflow-x-auto border-t border-[#ECE8DF] pt-3 dark:border-[#2C2F40]">
+                <table className="w-full min-w-[380px] text-left text-[12px]">
                   <thead>
-                    <tr className="text-[12px] text-[var(--text-muted)]">
+                    <tr className="text-[11px] uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
                       <th className="pb-2 pr-3 font-medium">Category</th>
                       <th className="pb-2 pr-3 text-right font-medium">Spent</th>
                       <th className="pb-2 pr-3 text-right font-medium">Share</th>
                       {isSingleMonth && <th className="pb-2 text-right font-medium">Budget</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--divider)]">
+                  <tbody className="divide-y divide-[#ECE8DF]/70 dark:divide-[#2C2F40]/70">
                     {categoryData.map((row, idx) => (
                       <tr key={row.normKey}>
-                        <td className="py-2 pr-3 font-medium text-[var(--text-primary)]">
+                        <td className="py-2 pr-3 font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                           <span className="inline-flex items-center gap-2">
                             <span
-                              className="h-2 w-2 shrink-0 rounded-full"
+                              className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: CATEGORY_COLORS[idx % CATEGORY_COLORS.length] }}
                             />
                             {row.name}
                           </span>
                         </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-[var(--text-primary)]">
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
                           {formatINR(row.value)}
                         </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-[var(--text-muted)]">
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
                           {row.share.toFixed(1)}%
                         </td>
                         {isSingleMonth && (
                           <td className="py-2 text-right font-mono tabular-nums">
                             {row.budgetAmount !== null ? (
-                              <span className={row.alert?.textClass ?? 'text-[var(--text-muted)]'}>
+                              <span className={row.alert?.textClass ?? 'text-[#7B758A] dark:text-[#8E89A3]'}>
                                 {formatINR(row.budgetAmount)}
                                 {row.alert ? ` (${row.alert.displayPct})` : ''}
                               </span>
                             ) : (
-                              <span className="text-[var(--text-faint)]">—</span>
+                              <span className="text-[#9E98AD] dark:text-[#68637B]">—</span>
                             )}
                           </td>
                         )}
@@ -1923,7 +1904,6 @@ export function FinanceTrackerView() {
           />
           {totalIncome === 0 && totalExpenses === 0 ? (
             <EmptyState
-              compact
               title="No cash flow yet"
               description="Record income or expenses to compare totals for this period."
               actionLabel="Add transaction"
@@ -1969,7 +1949,6 @@ export function FinanceTrackerView() {
           <CardHeader title="Weekly spending trend" subtitle={weeklyTrendData.subtitle} />
           {!weeklyTrendData.hasAnyExpense ? (
             <EmptyState
-              compact
               title="No weekly spending data"
               description="Add expenses in this period to see your week-by-week spending pace."
             />
@@ -2014,11 +1993,15 @@ export function FinanceTrackerView() {
             subtitle="Recorded income vs expenses across months (up to last 12 months)"
           />
           {monthlyTrendData.length === 0 ? (
-            <EmptyState
-              compact
-              title="No monthly trend yet"
-              description="Trends will populate automatically as you record transactions."
-            />
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] px-6 py-10 text-center dark:border-[#2C2F40]">
+              <TrendingUp className="h-6 w-6 text-[#9E98AD] dark:text-[#68637B]" />
+              <p className="mt-2 text-[13px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+                No monthly trend yet
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                Trends will populate automatically as you record transactions.
+              </p>
+            </div>
           ) : (
             <div className="h-[230px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -2074,10 +2057,10 @@ export function FinanceTrackerView() {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
+              <h2 className="text-[16px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
                 Transaction history
               </h2>
-              <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+              <p className="mt-0.5 text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
                 {filteredTransactions.length} transaction{filteredTransactions.length === 1 ? '' : 's'} shown
                 {state.financeEntries.length !== filteredTransactions.length &&
                   ` · ${state.financeEntries.length} total`}
@@ -2090,12 +2073,12 @@ export function FinanceTrackerView() {
                 onClick={() => setExportMenuOpen((prev) => !prev)}
                 aria-haspopup="menu"
                 aria-expanded={exportMenuOpen}
-                className="planner-btn planner-btn-secondary py-2 text-[12.5px]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-[12px] font-medium text-[#1E1B2E] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:hover:bg-[#242736] whitespace-nowrap"
               >
-                <Download className="h-3.5 w-3.5 text-[var(--accent-brand-icon)]" />
+                <Download className="h-3.5 w-3.5 text-[#5A42A8] dark:text-[#CFC3FA]" />
                 Export CSV
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-150 ${
+                  className={`h-3.5 w-3.5 text-[#7B758A] dark:text-[#8E89A3] transition-transform duration-150 ${
                     exportMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -2171,25 +2154,25 @@ export function FinanceTrackerView() {
                   <div
                     role="menu"
                     aria-label="CSV export options"
-                    className="absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] p-1.5 shadow-[var(--shadow-popover)]"
+                    className="absolute left-0 z-30 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-[#E6E2D8] bg-white p-1.5 shadow-lg sm:left-auto sm:right-0 dark:border-[#2C2F40] dark:bg-[#1C1E2A]"
                   >
                     {filteredActive && (
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => handleExport('filtered')}
-                        className="flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+                        className="flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#FAF9F6] dark:hover:bg-[#242736]"
                       >
                         <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                          <p className="text-[13px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                             Export filtered results
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                          <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
                             {selectedMonth === 'all' ? 'All months' : formatMonthLabel(selectedMonth)}
                             {hasExtraFilters ? ' · current filters' : ''}
                           </p>
                         </div>
-                        <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-[var(--accent-brand-text)]">
+                        <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A42A8] dark:text-[#CFC3FA] shrink-0">
                           {filteredTransactions.length}
                         </span>
                       </button>
@@ -2199,19 +2182,19 @@ export function FinanceTrackerView() {
                       type="button"
                       role="menuitem"
                       onClick={() => handleExport('all')}
-                      className={`flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)] ${
-                        filteredActive ? 'mt-0.5 border-t border-[var(--divider)] pt-2.5' : ''
+                      className={`flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#FAF9F6] dark:hover:bg-[#242736] ${
+                        filteredActive ? 'mt-0.5 border-t border-[#ECE8DF] pt-2.5 dark:border-[#2C2F40]' : ''
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                        <p className="text-[13px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                           Export all transactions
                         </p>
-                        <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
                           All months · UTF-8 CSV (INR)
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-[var(--semantic-success-text)]">
+                      <span className="font-mono text-[12px] font-semibold tabular-nums text-[#236E52] dark:text-[#9BE0C4] shrink-0">
                         {state.financeEntries.length}
                       </span>
                     </button>
@@ -2222,33 +2205,23 @@ export function FinanceTrackerView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 sm:flex-initial">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+            <div className="relative flex-1 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7B758A] dark:text-[#8E89A3]" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search title, category, notes..."
                 aria-label="Search transactions"
-                className="planner-input py-1.5 pl-8 pr-8 text-[13px] sm:w-60"
+                className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] sm:w-56 dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
               />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
             </div>
 
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | 'income' | 'expense')}
               aria-label="Filter by type"
-              className="planner-input w-auto px-2.5 py-1.5 text-[13px]"
+              className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               <option value="all">All types</option>
               <option value="income">Income</option>
@@ -2259,7 +2232,7 @@ export function FinanceTrackerView() {
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="Filter by category"
-              className="planner-input w-auto px-2.5 py-1.5 text-[13px]"
+              className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               {historyCategories.map((c) => (
                 <option key={c} value={c}>
@@ -2272,7 +2245,7 @@ export function FinanceTrackerView() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Sort transactions"
-              className="planner-input w-auto px-2.5 py-1.5 text-[13px]"
+              className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               <option value="date-desc">Newest first</option>
               <option value="date-asc">Oldest first</option>
@@ -2286,10 +2259,10 @@ export function FinanceTrackerView() {
               role="status"
               className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-[12px] font-medium ${
                 exportFeedback.kind === 'success'
-                  ? 'border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]'
+                  ? 'border-[#C6E8D9] bg-[#E3F4EC] text-[#236E52] dark:border-[#2B4E42] dark:bg-[#1C332B] dark:text-[#9BE0C4]'
                   : exportFeedback.kind === 'empty'
-                  ? 'border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)]'
-                  : 'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)]'
+                  ? 'border-[#F0DFB6] bg-[#FCF3DC] text-[#8F6519] dark:border-[#4D3D1F] dark:bg-[#352B17] dark:text-[#F1CF83]'
+                  : 'border-[#F2D0DE] bg-[#FAE8EF] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]'
               }`}
             >
               <span className="min-w-0 break-words">{exportFeedback.message}</span>
@@ -2307,7 +2280,6 @@ export function FinanceTrackerView() {
 
         {filteredTransactions.length === 0 ? (
           <EmptyState
-            compact
             title="No transactions found"
             description="Record income or expenses to keep your finances clear and organized."
             actionLabel="Add transaction"
@@ -2319,7 +2291,7 @@ export function FinanceTrackerView() {
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[600px] text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-[var(--divider)] text-[12px] font-medium text-[var(--text-muted)]">
+                  <tr className="border-b border-[#ECE8DF] text-[11px] font-medium uppercase tracking-wider text-[#7B758A] dark:border-[#2C2F40] dark:text-[#8E89A3]">
                     <th className="pb-2.5 pr-4">Date</th>
                     <th className="pb-2.5 pr-4">Description</th>
                     <th className="pb-2.5 pr-4">Category</th>
@@ -2327,37 +2299,34 @@ export function FinanceTrackerView() {
                     <th className="pb-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--divider)]">
+                <tbody className="divide-y divide-[#ECE8DF] dark:divide-[#2C2F40]">
                   {filteredTransactions.map((f) => (
-                    <tr
-                      key={f.id}
-                      className="transition-colors hover:bg-[var(--bg-canvas)]"
-                    >
-                      <td className="whitespace-nowrap py-3 pr-4 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                    <tr key={f.id} className="hover:bg-[#FAF9F6] dark:hover:bg-[#212432]/60">
+                      <td className="py-3 pr-4 font-mono text-[12px] tabular-nums text-[#7B758A] whitespace-nowrap dark:text-[#8E89A3]">
                         {formatReadableDate(f.date, false)}
                       </td>
                       <td className="py-3 pr-4">
-                        <p className="font-medium text-[var(--text-primary)]">{f.title}</p>
+                        <p className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">{f.title}</p>
                         {f.notes && (
-                          <p className="mt-0.5 line-clamp-1 text-[12px] text-[var(--text-muted)]">
+                          <p className="mt-0.5 line-clamp-1 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                             {f.notes}
                           </p>
                         )}
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-4 text-[var(--text-secondary)]">
+                      <td className="py-3 pr-4 text-[#5B556B] whitespace-nowrap dark:text-[#B8B3C8]">
                         {f.category}
                       </td>
                       <td
-                        className={`whitespace-nowrap py-3 pr-4 text-right font-mono font-semibold tabular-nums ${
+                        className={`py-3 pr-4 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
                           f.type === 'income'
-                            ? 'text-[var(--semantic-success-text)]'
-                            : 'text-[var(--semantic-danger-text)]'
+                            ? 'text-[#236E52] dark:text-[#9BE0C4]'
+                            : 'text-[#A13E65] dark:text-[#F4B8CE]'
                         }`}
                       >
                         {f.type === 'income' ? '+' : '−'}
                         {formatINR(f.amount)}
                       </td>
-                      <td className="whitespace-nowrap py-3 text-right">
+                      <td className="py-3 text-right whitespace-nowrap">
                         {confirmDeleteId === f.id ? (
                           <div className="inline-flex items-center gap-1">
                             <button
@@ -2366,14 +2335,14 @@ export function FinanceTrackerView() {
                                 deleteFinanceEntry(f.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="rounded-lg bg-[var(--semantic-danger-text)] px-2 py-1 text-[11px] font-medium text-white"
+                              className="rounded-lg bg-[#A13E65] px-2 py-1 text-[11px] font-medium text-white"
                             >
                               Delete
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-lg px-1.5 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                              className="rounded-lg px-1.5 py-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]"
                             >
                               No
                             </button>
@@ -2384,7 +2353,7 @@ export function FinanceTrackerView() {
                               type="button"
                               onClick={() => openEditModal(f)}
                               aria-label={`Edit ${f.title}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -2392,7 +2361,7 @@ export function FinanceTrackerView() {
                               type="button"
                               onClick={() => setConfirmDeleteId(f.id)}
                               aria-label={`Delete ${f.title}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] dark:text-[#8E89A3] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -2405,25 +2374,27 @@ export function FinanceTrackerView() {
               </table>
             </div>
 
-            {/* Mobile unified hairline rows */}
-            <div className="divide-y divide-[var(--divider)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:hidden">
+            {/* Mobile stacked cards */}
+            <div className="space-y-2.5 sm:hidden">
               {filteredTransactions.map((f) => (
-                <div key={f.id} className="p-3.5">
+                <div
+                  key={f.id}
+                  className="rounded-xl border border-[#ECE8DF] bg-[#FAF9F6] p-3.5 dark:border-[#2C2F40] dark:bg-[#13141B]/70"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                      <p className="truncate text-[14px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {f.title}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
-                        <span className="font-mono tabular-nums">{formatReadableDate(f.date, false)}</span>{' '}
-                        · {f.category}
+                      <p className="mt-0.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                        {formatReadableDate(f.date, false)} · {f.category}
                       </p>
                     </div>
                     <p
-                      className={`whitespace-nowrap font-mono text-[14px] font-semibold tabular-nums ${
+                      className={`font-mono text-[14px] font-semibold tabular-nums whitespace-nowrap ${
                         f.type === 'income'
-                          ? 'text-[var(--semantic-success-text)]'
-                          : 'text-[var(--semantic-danger-text)]'
+                          ? 'text-[#236E52] dark:text-[#9BE0C4]'
+                          : 'text-[#A13E65] dark:text-[#F4B8CE]'
                       }`}
                     >
                       {f.type === 'income' ? '+' : '−'}
@@ -2432,12 +2403,12 @@ export function FinanceTrackerView() {
                   </div>
 
                   {f.notes && (
-                    <p className="mt-2 rounded-lg bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[12px] text-[var(--text-secondary)]">
+                    <p className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[12px] text-[#5B556B] dark:bg-[#1C1E2A] dark:text-[#B8B3C8]">
                       {f.notes}
                     </p>
                   )}
 
-                  <div className="mt-2.5 flex items-center justify-end gap-1.5">
+                  <div className="mt-2.5 flex items-center justify-end gap-1.5 border-t border-[#ECE8DF]/80 pt-2 dark:border-[#2C2F40]/80">
                     {confirmDeleteId === f.id ? (
                       <>
                         <button
@@ -2446,14 +2417,14 @@ export function FinanceTrackerView() {
                             deleteFinanceEntry(f.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="rounded-lg bg-[var(--semantic-danger-text)] px-2.5 py-1 text-[11px] font-medium text-white"
+                          className="rounded-lg bg-[#A13E65] px-2.5 py-1 text-[11px] font-medium text-white"
                         >
                           Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                          className="rounded-lg px-2 py-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]"
                         >
                           No
                         </button>
@@ -2464,7 +2435,7 @@ export function FinanceTrackerView() {
                           type="button"
                           onClick={() => openEditModal(f)}
                           aria-label={`Edit ${f.title}`}
-                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#5B556B] hover:bg-[#EAE7DF] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Edit
@@ -2473,7 +2444,7 @@ export function FinanceTrackerView() {
                           type="button"
                           onClick={() => setConfirmDeleteId(f.id)}
                           aria-label={`Delete ${f.title}`}
-                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[var(--semantic-danger-text)] hover:bg-[var(--semantic-danger-soft)]"
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] text-[#A13E65] hover:bg-[#FAE8EF] dark:text-[#F4B8CE] dark:hover:bg-[#382330]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete
@@ -2496,14 +2467,11 @@ export function FinanceTrackerView() {
       >
         <form onSubmit={handleSaveEntry} className="space-y-4">
           {formError && (
-            <p
-              role="alert"
-              className="rounded-xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3 py-2 text-[12px] text-[var(--semantic-danger-text)]"
-            >
+            <p className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3 py-2 text-[12px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
               {formError}
             </p>
           )}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-subtle)] p-1">
+          <div className="grid grid-cols-2 gap-2">
             {(['expense', 'income'] as const).map((t) => (
               <button
                 key={t}
@@ -2523,12 +2491,12 @@ export function FinanceTrackerView() {
                     setCategory('Food');
                   }
                 }}
-                className={`rounded-lg py-2 text-[13px] font-medium capitalize transition-all ${
+                className={`rounded-xl border py-2 text-[13px] font-medium capitalize transition-colors ${
                   type === t
                     ? t === 'income'
-                      ? 'bg-[var(--bg-surface)] text-[var(--semantic-success-text)] shadow-[var(--shadow-xs)]'
-                      : 'bg-[var(--bg-surface)] text-[var(--semantic-danger-text)] shadow-[var(--shadow-xs)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'border-[#C6E8D9] bg-[#E3F4EC] text-[#236E52] dark:border-[#2B4E42] dark:bg-[#1C332B] dark:text-[#9BE0C4]'
+                      : 'border-[#F2D0DE] bg-[#FAE8EF] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]'
+                    : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
                 }`}
               >
                 {t}
@@ -2537,54 +2505,42 @@ export function FinanceTrackerView() {
           </div>
 
           <div>
-            <label
-              htmlFor="finance-tx-title"
-              className="text-[12px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Title
             </label>
             <input
-              id="finance-tx-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={type === 'income' ? 'e.g., Monthly salary' : 'e.g., Monthly groceries'}
-              className="planner-input mt-1 text-[14px]"
+              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="finance-tx-amount"
-                className="text-[12px] font-medium text-[var(--text-secondary)]"
-              >
+              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
                 Amount (₹)
               </label>
               <input
-                id="finance-tx-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="planner-input mt-1 font-mono text-[13px] tabular-nums"
+                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
               />
             </div>
             <div>
-              <label
-                htmlFor="finance-tx-date"
-                className="text-[12px] font-medium text-[var(--text-secondary)]"
-              >
+              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
                 Date
               </label>
               <input
-                id="finance-tx-date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="planner-input mt-1 text-[13px]"
+                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
               />
             </div>
           </div>
@@ -2602,32 +2558,31 @@ export function FinanceTrackerView() {
           />
 
           <div>
-            <label
-              htmlFor="finance-tx-notes"
-              className="text-[12px] font-medium text-[var(--text-secondary)]"
-            >
-              Notes <span className="font-normal text-[var(--text-muted)]">(optional)</span>
+            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              Notes <span className="font-normal text-[#9E98AD]">(optional)</span>
             </label>
             <textarea
-              id="finance-tx-notes"
               rows={2}
               maxLength={1000}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Add any extra details, payment method, or context..."
-              className="planner-input mt-1 resize-none text-[13px]"
+              className="mt-1 w-full resize-none rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--divider)] pt-4">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="planner-btn planner-btn-secondary"
+              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
             >
               Cancel
             </button>
-            <button type="submit" className="planner-btn planner-btn-primary">
+            <button
+              type="submit"
+              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0]"
+            >
               {editingEntry ? 'Save changes' : 'Add transaction'}
             </button>
           </div>
@@ -2652,16 +2607,13 @@ export function FinanceTrackerView() {
       >
         <form onSubmit={handleSaveBudget} className="space-y-4">
           {budgetFormError && (
-            <p
-              role="alert"
-              className="rounded-xl border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3 py-2 text-[12px] text-[var(--semantic-danger-text)]"
-            >
+            <p className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3 py-2 text-[12px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
               {budgetFormError}
             </p>
           )}
 
           {!editingBudgetRow && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-subtle)] p-1">
+            <div className="grid grid-cols-2 gap-2">
               {(['overall', 'category'] as const).map((scope) => (
                 <button
                   key={scope}
@@ -2670,10 +2622,10 @@ export function FinanceTrackerView() {
                     setBudgetScope(scope);
                     setBudgetFormError('');
                   }}
-                  className={`rounded-lg py-2 text-[13px] font-medium transition-all ${
+                  className={`rounded-xl border py-2 text-[13px] font-medium transition-colors ${
                     budgetScope === scope
-                      ? 'bg-[var(--bg-surface)] text-[var(--accent-brand-text)] shadow-[var(--shadow-xs)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'border-[#CFC3FA] bg-[#EFEBF9] text-[#5A42A8] dark:border-[#483B73] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
+                      : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
                   }`}
                 >
                   {scope === 'overall' ? 'Overall monthly' : 'Category budget'}
@@ -2683,18 +2635,14 @@ export function FinanceTrackerView() {
           )}
 
           <div>
-            <label
-              htmlFor="finance-budget-month"
-              className="text-[12px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Month
             </label>
             <input
-              id="finance-budget-month"
               type="month"
               value={budgetMonthInput}
               onChange={(e) => setBudgetMonthInput(e.target.value)}
-              className="planner-input mt-1 text-[13px]"
+              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
 
@@ -2711,43 +2659,39 @@ export function FinanceTrackerView() {
           )}
 
           <div>
-            <label
-              htmlFor="finance-budget-amount"
-              className="text-[12px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Budget limit (₹)
             </label>
             <input
-              id="finance-budget-amount"
               type="number"
               step="1"
               min="0"
               value={budgetAmountInput}
               onChange={(e) => setBudgetAmountInput(e.target.value)}
               placeholder="e.g., 25000"
-              className="planner-input mt-1 font-mono text-[13px] tabular-nums"
+              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--divider)] pt-4">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               disabled={budgetsSaving}
               onClick={() => setBudgetModalOpen(false)}
-              className="planner-btn planner-btn-secondary"
+              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] disabled:opacity-50 dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={budgetsSaving}
-              className="planner-btn planner-btn-primary"
+              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] disabled:opacity-60"
             >
               {budgetsSaving ? 'Saving…' : editingBudgetRow ? 'Save changes' : 'Save budget'}
             </button>
           </div>
         </form>
       </Modal>
-    </PageContainer>
+    </div>
   );
 }

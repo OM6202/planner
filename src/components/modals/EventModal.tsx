@@ -79,21 +79,14 @@ export function EventModal({
     onClose();
   };
 
-  const titleError = error === 'Please enter an event title.';
-  const timeError = error === 'End time must be after start time.';
-
   return (
     <Modal open={open} title={editingEvent ? 'Edit event' : 'Add 2027 event'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4.5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label
-            htmlFor="event-modal-title"
-            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-          >
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Event title
           </label>
           <input
-            id="event-modal-title"
             type="text"
             value={title}
             onChange={(e) => {
@@ -102,42 +95,31 @@ export function EventModal({
             }}
             placeholder="e.g., Coffee catch-up with Sam"
             autoFocus
-            aria-invalid={titleError}
-            aria-describedby={titleError ? 'event-modal-error' : undefined}
-            className={`planner-input ${
-              titleError ? 'border-[var(--semantic-danger)] focus:border-[var(--semantic-danger)]' : ''
-            }`}
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
           />
+          {error && <p className="mt-1 text-[12px] text-[#C0567E]">{error}</p>}
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label
-              htmlFor="event-modal-date"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Date
             </label>
             <input
-              id="event-modal-date"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="planner-input font-mono text-[13px] tabular-nums"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
           <div>
-            <label
-              htmlFor="event-modal-category"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Category
             </label>
             <select
-              id="event-modal-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="planner-input"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-[14px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               {EVENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -148,105 +130,71 @@ export function EventModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label
-              htmlFor="event-modal-start-time"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Start time
             </label>
             <input
-              id="event-modal-start-time"
               type="time"
               value={startTime}
               onChange={(e) => {
                 setStartTime(e.target.value);
                 setError('');
               }}
-              aria-invalid={timeError}
-              aria-describedby={timeError ? 'event-modal-error' : undefined}
-              className={`planner-input font-mono text-[13px] tabular-nums ${
-                timeError ? 'border-[var(--semantic-danger)] focus:border-[var(--semantic-danger)]' : ''
-              }`}
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
           <div>
-            <label
-              htmlFor="event-modal-end-time"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               End time (optional)
             </label>
             <input
-              id="event-modal-end-time"
               type="time"
               value={endTime}
               onChange={(e) => {
                 setEndTime(e.target.value);
                 setError('');
               }}
-              aria-invalid={timeError}
-              aria-describedby={timeError ? 'event-modal-error' : undefined}
-              className={`planner-input font-mono text-[13px] tabular-nums ${
-                timeError ? 'border-[var(--semantic-danger)] focus:border-[var(--semantic-danger)]' : ''
-              }`}
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
         </div>
 
-        {error && (
-          <p
-            id="event-modal-error"
-            role="alert"
-            className="rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3 py-2 text-[12.5px] font-medium text-[var(--semantic-danger-text)]"
-          >
-            {error}
-          </p>
-        )}
-
         <div>
-          <label
-            htmlFor="event-modal-location"
-            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-          >
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Location (optional)
           </label>
           <input
-            id="event-modal-location"
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g., Public Library or Home Desk"
-            className="planner-input"
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="event-modal-notes"
-            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-          >
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Notes (optional)
           </label>
           <textarea
-            id="event-modal-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder="Details, links, or reminders..."
-            className="planner-input resize-none leading-relaxed"
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
           />
         </div>
 
         <div>
-          <span className="mb-2 block text-[12.5px] font-medium text-[var(--text-secondary)]">
+          <label className="mb-2 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Pastel accent
-          </span>
+          </label>
           <PastelColorPicker value={color} onChange={setColor} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--divider)] pt-4">
+        <div className="flex items-center justify-between gap-2.5 pt-2">
           <div>
             {editingEvent && onDelete && (
               <button
@@ -255,7 +203,7 @@ export function EventModal({
                   onDelete(editingEvent.id);
                   onClose();
                 }}
-                className="planner-btn h-9.5 border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3.5 text-[var(--semantic-danger-text)] hover:opacity-90"
+                className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3.5 py-2 text-[13px] font-medium text-[#A13E65] transition-colors hover:bg-[#F5D8E4] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
               >
                 Delete
               </button>
@@ -265,13 +213,13 @@ export function EventModal({
             <button
               type="button"
               onClick={onClose}
-              className="planner-btn planner-btn-secondary h-9.5 px-4"
+              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="planner-btn planner-btn-primary h-9.5 px-4"
+              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
             >
               {editingEvent ? 'Save changes' : 'Save event'}
             </button>

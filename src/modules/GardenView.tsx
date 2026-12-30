@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Check,
@@ -33,8 +33,7 @@ import {
   PlantArtwork,
   type GardenDecorationId,
 } from '../components/garden/GardenArt';
-import { PageContainer } from '../components/layout/WorkspaceLayout';
-import { Card, CardHeader, EmptyState } from '../components/ui/Card';
+import { Card, CardHeader } from '../components/ui/Card';
 
 type GardenTab = 'garden' | 'rewards' | 'achievements' | 'activity';
 
@@ -185,10 +184,9 @@ export function GardenView() {
       ...state.habits.map((h) => calculateHabitStreak(h.completedDates, todayISO)),
       0
     );
-    const totalStudyHours =
-      Math.round(
-        state.studySubjects.reduce((sum, s) => sum + Math.max(0, s.hours), 0) * 10
-      ) / 10;
+    const totalStudyHours = Math.round(
+      state.studySubjects.reduce((sum, s) => sum + Math.max(0, s.hours), 0) * 10
+    ) / 10;
     const finishedGoals = state.goals.filter((g) => g.progress >= 100).length;
     const finishedBooks = state.books.filter((b) => b.status === 'Finished').length;
 
@@ -367,57 +365,59 @@ export function GardenView() {
   }, [state, todayISO]);
 
   const tabButtonClass = (tab: GardenTab) =>
-    `rounded-[var(--radius-sm)] px-3.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] ${
+    `rounded-lg px-3.5 py-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
       activeTab === tab
-        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
-        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        ? 'bg-white text-[#1E1B2E] shadow-sm dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+        : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:text-[#F2F0F7]'
     }`;
 
   return (
-    <PageContainer size="wide">
+    <div className="view-enter mx-auto max-w-[1220px] space-y-6">
       {/* Header & Level Hero */}
-      <section className="planner-card dashboard-hero-surface overflow-hidden p-6 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-mono text-[12px] font-medium text-[var(--semantic-success-text)] tabular-nums">
-              Level {levelInfo.level} · {levelInfo.title}
-            </p>
-            <h1 className="font-editorial mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)] sm:text-[32px]">
-              Your Pastel Garden
-            </h1>
-            <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-[var(--text-secondary)]">
-              Every task, habit, focus block, and reflection nurtures Dew Drops and calm growth. Plants rest gently if you miss a day—nothing is ever lost.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-info-border)] bg-[var(--bg-surface)] px-4 py-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--semantic-info-soft)] text-[var(--semantic-info-text)]">
-              <Droplets className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-mono text-[20px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
-                {gardenProgress.dewDrops}
+      <section className="planner-card overflow-hidden">
+        <div className="bg-gradient-to-br from-[#E3F4EC]/80 via-[#FAF9F6] to-[#EFEBF9]/80 p-6 sm:p-7 dark:from-[#1B2B25] dark:via-[#1C1E2A] dark:to-[#242038]">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[12.5px] font-medium text-[#2F8D6A] dark:text-[#9BE0C4]">
+                Level {levelInfo.level} · {levelInfo.title}
               </p>
-              <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">Dew Drops</p>
+              <h1 className="mt-1 font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] sm:text-[32px] dark:text-[#F2F0F7]">
+                Your Pastel Garden
+              </h1>
+              <p className="mt-1 max-w-xl text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
+                Every task, habit, focus block, and reflection nurtures Dew Drops and calm growth. Plants rest gently if you miss a day—nothing is ever lost.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-[#C6E8D9] bg-white/85 px-4 py-3 dark:border-[#2B4E42] dark:bg-[#13141B]/80">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E5F1FA] text-[#3F7FB8] dark:bg-[#1E2E3F] dark:text-[#A9D1F5]">
+                <Droplets className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-mono text-[20px] font-bold leading-none tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                  {gardenProgress.dewDrops}
+                </p>
+                <p className="mt-1 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Dew Drops</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* XP Progress Bar */}
-        <div className="mt-6 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-            <span className="font-medium text-[var(--text-primary)]">
-              <span className="font-mono font-semibold tabular-nums">{gardenProgress.xp}</span> XP total
-            </span>
-            <span className="font-mono tabular-nums text-[var(--text-secondary)]">
-              {levelInfo.xpIntoLevel} / {levelInfo.xpNeededForNext} XP to Level {levelInfo.level + 1}
-            </span>
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-            <div
-              className="dashboard-bar-fill h-full rounded-full bg-[var(--semantic-success)]"
-              style={{ width: `${levelInfo.progressPercent}%` }}
-            />
+          {/* XP Progress Bar */}
+          <div className="mt-6 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+              <span className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                <span className="font-mono font-semibold tabular-nums">{gardenProgress.xp}</span> XP total
+              </span>
+              <span className="font-mono tabular-nums text-[#5B556B] dark:text-[#B8B3C8]">
+                {levelInfo.xpIntoLevel} / {levelInfo.xpNeededForNext} XP to Level {levelInfo.level + 1}
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/80 dark:bg-[#13141B]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#5BB693] to-[#8E78DB] transition-all duration-300"
+                style={{ width: `${levelInfo.progressPercent}%` }}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -425,51 +425,51 @@ export function GardenView() {
       {/* Garden Stats Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="planner-card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-icon)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
             <Sprout className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] text-[var(--text-muted)]">Level</p>
-            <p className="font-mono text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
+            <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Level</p>
+            <p className="font-mono text-[20px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
               {levelInfo.level}
             </p>
           </div>
         </div>
 
         <div className="planner-card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F0DF] text-[#7F5C1E] dark:bg-[#332B1F] dark:text-[#EED096]">
             <Flame className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] text-[var(--text-muted)]">Watering streak</p>
-            <p className="font-mono text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
+            <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Watering streak</p>
+            <p className="font-mono text-[20px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
               {gardenProgress.streakDays}d
             </p>
           </div>
         </div>
 
         <div className="planner-card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3F4EC] text-[#2F8D6A] dark:bg-[#1E332C] dark:text-[#9CE0C5]">
             <Flower2 className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] text-[var(--text-muted)]">Total plants</p>
-            <p className="font-mono text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
+            <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Total plants</p>
+            <p className="font-mono text-[20px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
               {plantedPlots.length} / {gardenProgress.gardenPlots.length}
             </p>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
               {bloomedCount} blooming
             </p>
           </div>
         </div>
 
         <div className="planner-card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FAE8EF] text-[#C0567E] dark:bg-[#382330] dark:text-[#F4B8CE]">
             <Award className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] text-[var(--text-muted)]">Achievements</p>
-            <p className="font-mono text-[20px] font-semibold tabular-nums text-[var(--text-primary)]">
+            <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Achievements</p>
+            <p className="font-mono text-[20px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
               {gardenProgress.unlockedBadges.length} / {BADGE_DEFINITIONS.length}
             </p>
           </div>
@@ -480,37 +480,26 @@ export function GardenView() {
       {actionNotice && (
         <div
           role="status"
-          className={`rounded-[var(--radius-md)] border px-4 py-2.5 text-[13px] font-medium ${
+          className={
             actionNotice.tone === 'success'
-              ? 'border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]'
-              : 'border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)]'
-          }`}
+              ? 'rounded-xl border border-[#C6E8D9] bg-[#E3F4EC] px-4 py-2.5 text-[13px] font-medium text-[#236E52] dark:border-[#2B4E42] dark:bg-[#1C332B] dark:text-[#9BE0C4]'
+              : 'rounded-xl border border-[#EBDDC0] bg-[#F7F0DF] px-4 py-2.5 text-[13px] font-medium text-[#7F5C1E] dark:border-[#4B3F2C] dark:bg-[#332B1F] dark:text-[#EED096]'
+          }
         >
           {actionNotice.text}
         </div>
       )}
 
       {/* Segmented Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-1 self-start rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 sm:inline-flex">
-        <button
-          type="button"
-          aria-pressed={activeTab === 'garden'}
-          onClick={() => setActiveTab('garden')}
-          className={tabButtonClass('garden')}
-        >
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E6E2D8] bg-[#F2F0EA] p-1 dark:border-[#2C2F40] dark:bg-[#171923]">
+        <button type="button" onClick={() => setActiveTab('garden')} className={tabButtonClass('garden')}>
           My Garden
         </button>
-        <button
-          type="button"
-          aria-pressed={activeTab === 'rewards'}
-          onClick={() => setActiveTab('rewards')}
-          className={tabButtonClass('rewards')}
-        >
+        <button type="button" onClick={() => setActiveTab('rewards')} className={tabButtonClass('rewards')}>
           Rewards &amp; Unlocks
         </button>
         <button
           type="button"
-          aria-pressed={activeTab === 'achievements'}
           onClick={() => setActiveTab('achievements')}
           className={tabButtonClass('achievements')}
         >
@@ -518,7 +507,6 @@ export function GardenView() {
         </button>
         <button
           type="button"
-          aria-pressed={activeTab === 'activity'}
           onClick={() => setActiveTab('activity')}
           className={tabButtonClass('activity')}
         >
@@ -536,7 +524,7 @@ export function GardenView() {
               subtitle="Select any plot to plant a seed or water with Dew Drops. Corner slots hold unlocked decorations."
             />
 
-            <div className="rounded-[var(--radius-lg)] border border-[var(--semantic-success-border)] bg-[var(--bg-canvas)] p-4 sm:p-5">
+            <div className="rounded-2xl border border-[#D4E6DC] bg-gradient-to-b from-[#EDF6F0] to-[#F6F1E7] p-4 sm:p-5 dark:border-[#2C3F37] dark:bg-gradient-to-b dark:from-[#1B2621] dark:to-[#1F1D22]">
               {/* Top decoration row */}
               <div className="mb-3 flex items-center justify-between gap-2">
                 {[0, 1].map((slotIdx) => {
@@ -548,12 +536,12 @@ export function GardenView() {
                       type="button"
                       onClick={() => setSelectedDecorSlot(active ? null : slotIdx)}
                       title={DECORATION_SLOT_LABELS[slotIdx]}
-                      className={`flex h-12 min-w-[104px] items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-[11.5px] font-medium transition-colors duration-[var(--duration-fast)] ${
+                      className={`flex h-12 min-w-[110px] items-center justify-center gap-2 rounded-xl border px-3 text-[11.5px] font-medium transition-colors ${
                         active
-                          ? 'border-[var(--accent-brand)] bg-[var(--bg-surface)] text-[var(--accent-brand-text)]'
+                          ? 'border-[#735BC4] bg-white text-[#4C3696] dark:border-[#9B85EC] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
                           : decorId
-                            ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
-                            : 'border-dashed border-[var(--border-strong)] bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]'
+                            ? 'border-[#D9E5DC] bg-white/75 text-[#5B556B] hover:bg-white dark:border-[#30423B] dark:bg-[#1C1E2A]/80 dark:text-[#B8B3C8]'
+                            : 'border-dashed border-[#C7D7CE] bg-white/40 text-[#7B758A] hover:bg-white/70 dark:border-[#31423B] dark:bg-transparent dark:text-[#8E89A3]'
                       }`}
                     >
                       {decorId ? (
@@ -570,16 +558,13 @@ export function GardenView() {
               </div>
 
               {/* 3x3 Interactive Plant Plots */}
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-3 gap-3 sm:gap-4">
                 {gardenProgress.gardenPlots.map((plot) => {
                   const isSelected = plot.index === selectedPlotIndex && selectedDecorSlot === null;
                   const species = plot.speciesId ? PLANT_CATALOG_MAP[plot.speciesId] : null;
                   const stage = getGrowthStageFromWater(plot.waterCount);
                   const resting = isPlotResting(plot, todayISO);
-                  const pct = Math.min(
-                    100,
-                    Math.round((plot.waterCount / GROWTH_STAGE_THRESHOLDS.bloom) * 100)
-                  );
+                  const pct = Math.min(100, Math.round((plot.waterCount / GROWTH_STAGE_THRESHOLDS.bloom) * 100));
 
                   return (
                     <button
@@ -590,18 +575,18 @@ export function GardenView() {
                         setConfirmReplant(false);
                         setSelectedPlotIndex(plot.index);
                       }}
-                      className={`group relative flex min-h-[128px] flex-col items-center justify-between overflow-hidden rounded-[var(--radius-lg)] border p-2 text-center transition-colors duration-[var(--duration-fast)] sm:min-h-[154px] sm:p-3 ${
+                      className={`group relative flex min-h-[132px] flex-col items-center justify-between overflow-hidden rounded-2xl border p-2.5 text-center transition-all duration-150 sm:min-h-[154px] sm:p-3 ${
                         isSelected
-                          ? 'border-[var(--accent-brand)] bg-[var(--bg-surface)] shadow-[var(--shadow-xs)]'
+                          ? 'border-[#735BC4] bg-white shadow-sm dark:border-[#A48EF2] dark:bg-[#232135]'
                           : species
-                            ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/85 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
-                            : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/50 hover:bg-[var(--bg-surface)]'
+                            ? 'border-[#D7DFD7] bg-white/80 hover:bg-white dark:border-[#323A3B] dark:bg-[#1C1E2A]/85 dark:hover:bg-[#222536]'
+                            : 'border-dashed border-[#C7C1B2] bg-[#FAF7F0]/70 hover:bg-white/85 dark:border-[#35394A] dark:bg-[#171923]/60 dark:hover:bg-[#1E2130]'
                       }`}
                     >
                       {waterRipplePlot === plot.index && (
                         <span
                           aria-hidden="true"
-                          className="garden-water-ripple pointer-events-none absolute inset-0 m-auto h-16 w-16 rounded-full border-2 border-[var(--semantic-info)] bg-[var(--semantic-info-soft)]/50"
+                          className="garden-water-ripple pointer-events-none absolute inset-0 m-auto h-16 w-16 rounded-full border-2 border-[#63A1D6] bg-[#E5F1FA]/40"
                         />
                       )}
 
@@ -616,21 +601,21 @@ export function GardenView() {
                             />
                           </div>
                           <div className="w-full space-y-1">
-                            <p className="truncate text-[12px] font-semibold text-[var(--text-primary)]">
+                            <p className="truncate text-[12px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                               {species.name}
                             </p>
-                            <div className="flex items-center justify-center gap-1.5 text-[10.5px] text-[var(--text-muted)]">
+                            <div className="flex items-center justify-center gap-1.5 text-[10.5px] text-[#7B758A] dark:text-[#8E89A3]">
                               <span>{STAGE_LABELS[stage]}</span>
                               {resting && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="text-[var(--semantic-warning-text)]">Resting</span>
+                                  <span className="text-[#9E7442] dark:text-[#EED096]">Resting</span>
                                 </>
                               )}
                             </div>
-                            <div className="mx-auto h-1.5 w-full max-w-[92px] overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                            <div className="mx-auto h-1.5 w-full max-w-[92px] overflow-hidden rounded-full bg-[#ECE8DF] dark:bg-[#2C2F40]">
                               <div
-                                className="dashboard-bar-fill h-full rounded-full"
+                                className="h-full rounded-full transition-all duration-300"
                                 style={{
                                   width: `${pct}%`,
                                   backgroundColor: PASTEL_STYLES[species.color].barHex,
@@ -640,8 +625,8 @@ export function GardenView() {
                           </div>
                         </>
                       ) : (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] transition-colors group-hover:border-[var(--accent-brand)] group-hover:text-[var(--accent-brand-icon)]">
+                        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-[#7B758A] dark:text-[#8E89A3]">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-[#CBC5B8] bg-white/70 transition-colors group-hover:border-[#735BC4] group-hover:text-[#735BC4] dark:border-[#3D4154] dark:bg-[#1C1E2A]">
                             <Plus className="h-4 w-4" />
                           </div>
                           <span className="text-[11.5px] font-medium">Plant seed</span>
@@ -664,12 +649,12 @@ export function GardenView() {
                       type="button"
                       onClick={() => setSelectedDecorSlot(active ? null : slotIdx)}
                       title={DECORATION_SLOT_LABELS[slotIdx]}
-                      className={`flex h-12 min-w-[104px] items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3 text-[11.5px] font-medium transition-colors duration-[var(--duration-fast)] ${
+                      className={`flex h-12 min-w-[110px] items-center justify-center gap-2 rounded-xl border px-3 text-[11.5px] font-medium transition-colors ${
                         active
-                          ? 'border-[var(--accent-brand)] bg-[var(--bg-surface)] text-[var(--accent-brand-text)]'
+                          ? 'border-[#735BC4] bg-white text-[#4C3696] dark:border-[#9B85EC] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
                           : decorId
-                            ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
-                            : 'border-dashed border-[var(--border-strong)] bg-transparent text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]'
+                            ? 'border-[#D9E5DC] bg-white/75 text-[#5B556B] hover:bg-white dark:border-[#30423B] dark:bg-[#1C1E2A]/80 dark:text-[#B8B3C8]'
+                            : 'border-dashed border-[#C7D7CE] bg-white/40 text-[#7B758A] hover:bg-white/70 dark:border-[#31423B] dark:bg-transparent dark:text-[#8E89A3]'
                       }`}
                     >
                       {decorId ? (
@@ -708,25 +693,25 @@ export function GardenView() {
                           updateDecorSlot(selectedDecorSlot, decor.id);
                           showNotice(`Placed ${decor.name} in ${DECORATION_SLOT_LABELS[selectedDecorSlot]}.`);
                         }}
-                        className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] border p-3 text-left transition-colors duration-[var(--duration-fast)] ${
+                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                           placedHere
-                            ? 'border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/60'
+                            ? 'border-[#735BC4] bg-[#EFEBF9]/70 dark:border-[#A48EF2] dark:bg-[#2A2542]'
                             : unlocked
-                              ? 'border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]'
-                              : 'cursor-not-allowed border-[var(--border-hairline)] opacity-60'
+                              ? 'border-[#E6E2D8] hover:bg-[#FAF9F6] dark:border-[#2C2F40] dark:hover:bg-[#242736]'
+                              : 'cursor-not-allowed border-[#E6E2D8] opacity-60 dark:border-[#2C2F40]'
                         }`}
                       >
                         <DecorationArtwork id={decor.id} size={38} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                          <p className="truncate text-[13px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                             {decor.name}
                           </p>
-                          <p className="text-[11.5px] text-[var(--text-muted)]">
+                          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
                             {unlocked ? decor.description : `Unlocks at Level ${decor.unlockLevel}`}
                           </p>
                         </div>
-                        {!unlocked && <Lock className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />}
-                        {placedHere && <Check className="h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]" />}
+                        {!unlocked && <Lock className="h-4 w-4 shrink-0 text-[#7B758A] dark:text-[#8E89A3]" />}
+                        {placedHere && <Check className="h-4 w-4 shrink-0 text-[#735BC4]" />}
                       </button>
                     );
                   })}
@@ -739,7 +724,7 @@ export function GardenView() {
                       updateDecorSlot(selectedDecorSlot, null);
                       showNotice('Decoration cleared from corner.', 'info');
                     }}
-                    className="planner-btn planner-btn-secondary w-full"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E6E2D8] px-3 py-2 text-[12.5px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:hover:bg-[#242736] dark:border-[#2C2F40] dark:text-[#B8B3C8]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Clear decoration
@@ -753,43 +738,43 @@ export function GardenView() {
                   subtitle={`Plot ${selectedPlot.index + 1} · Stage: ${STAGE_LABELS[selectedStage]}`}
                 />
 
-                <div className="flex flex-col items-center rounded-[var(--radius-lg)] border border-[var(--divider)] bg-[var(--bg-canvas)] py-5">
+                <div className="flex flex-col items-center rounded-2xl border border-[#EFECE4] bg-[#FAF9F6] py-5 dark:border-[#262939] dark:bg-[#13141B]">
                   <PlantArtwork
                     speciesId={selectedSpecies.id}
                     stage={selectedStage}
                     resting={selectedResting}
                     size={112}
                   />
-                  <p className="mt-2 max-w-[240px] text-center text-[12.5px] italic text-[var(--text-secondary)]">
+                  <p className="mt-2 max-w-[240px] text-center text-[12.5px] italic text-[#5B556B] dark:text-[#B8B3C8]">
                     {selectedSpecies.bloomNote}
                   </p>
                 </div>
 
                 {selectedResting && (
-                  <div className="rounded-[var(--radius-md)] border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] px-3.5 py-2.5 text-[12px] text-[var(--semantic-warning-text)]">
+                  <div className="rounded-xl border border-[#EBDDC0] bg-[#F7F0DF] px-3.5 py-2.5 text-[12px] text-[#7F5C1E] dark:border-[#4B3F2C] dark:bg-[#332B1F] dark:text-[#EED096]">
                     Resting gently after a quiet pause. Water once whenever you return—your plant never disappears.
                   </div>
                 )}
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="font-medium text-[var(--text-primary)]">
+                    <span className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                       Growth progress
                     </span>
-                    <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                    <span className="font-mono tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
                       {selectedPlot.waterCount} / {GROWTH_STAGE_THRESHOLDS.bloom} waterings
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#262939]">
                     <div
-                      className="dashboard-bar-fill h-full rounded-full"
+                      className="h-full rounded-full transition-all duration-300"
                       style={{
                         width: `${Math.min(100, Math.round((selectedPlot.waterCount / GROWTH_STAGE_THRESHOLDS.bloom) * 100))}%`,
                         backgroundColor: PASTEL_STYLES[selectedSpecies.color].barHex,
                       }}
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
+                  <div className="flex justify-between text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
                     <span>Seed (0)</span>
                     <span>Sprout (1)</span>
                     <span>Bud (3)</span>
@@ -801,29 +786,29 @@ export function GardenView() {
                   type="button"
                   onClick={() => handleWater(selectedPlot.index)}
                   disabled={gardenProgress.dewDrops < 1}
-                  className="planner-btn w-full bg-[var(--semantic-info)] py-2.5 text-[13.5px] text-white hover:opacity-90"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3F7FB8] px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#326B9E] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Droplets className="h-4 w-4" />
                   Water plant (-1 Dew Drop)
                 </button>
                 {gardenProgress.dewDrops < 1 && (
-                  <p className="text-center text-[11.5px] text-[var(--text-muted)]">
+                  <p className="text-center text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
                     Complete a task, habit, workout, or journal entry to earn Dew Drops.
                   </p>
                 )}
 
-                <div className="border-t border-[var(--divider)] pt-3">
+                <div className="border-t border-[#EFECE4] pt-3 dark:border-[#262939]">
                   {!confirmReplant ? (
                     <button
                       type="button"
                       onClick={() => setConfirmReplant(true)}
-                      className="planner-btn planner-btn-secondary w-full"
+                      className="w-full rounded-xl border border-[#E6E2D8] px-3 py-2 text-[12.5px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:hover:bg-[#242736] dark:border-[#2C2F40] dark:text-[#B8B3C8]"
                     >
                       Change plant species
                     </button>
                   ) : (
                     <div className="space-y-2">
-                      <p className="text-[12px] text-[var(--text-secondary)]">
+                      <p className="text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
                         Choose a new seed (resets this plot to Seed):
                       </p>
                       <div className="max-h-[200px] space-y-1.5 overflow-y-auto">
@@ -832,10 +817,10 @@ export function GardenView() {
                             key={p.id}
                             type="button"
                             onClick={() => handlePlant(selectedPlot.index, p.id)}
-                            className="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] p-2 text-left transition-colors hover:bg-[var(--bg-canvas)]"
+                            className="flex w-full items-center gap-2.5 rounded-xl border border-[#E6E2D8] p-2 text-left hover:bg-[#FAF9F6] dark:border-[#2C2F40] dark:hover:bg-[#242736]"
                           >
                             <PlantArtwork speciesId={p.id} stage="bloom" size={32} />
-                            <span className="text-[12.5px] font-medium text-[var(--text-primary)]">
+                            <span className="text-[12.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                               {p.name}
                             </span>
                           </button>
@@ -844,7 +829,7 @@ export function GardenView() {
                       <button
                         type="button"
                         onClick={() => setConfirmReplant(false)}
-                        className="text-[12px] font-medium text-[var(--text-muted)] underline hover:text-[var(--text-primary)]"
+                        className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3] underline"
                       >
                         Cancel
                       </button>
@@ -867,22 +852,22 @@ export function GardenView() {
                         type="button"
                         disabled={!unlocked}
                         onClick={() => handlePlant(selectedPlot.index, species.id)}
-                        className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] border p-3 text-left transition-colors duration-[var(--duration-fast)] ${
+                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                           unlocked
-                            ? 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-brand)] hover:bg-[var(--bg-surface)]'
-                            : 'cursor-not-allowed border-[var(--border-hairline)] opacity-55'
+                            ? 'border-[#E6E2D8] bg-[#FAF9F6] hover:border-[#735BC4] hover:bg-white dark:border-[#2C2F40] dark:bg-[#13141B] dark:hover:border-[#9B85EC]'
+                            : 'cursor-not-allowed border-[#E6E2D8] opacity-55 dark:border-[#2C2F40]'
                         }`}
                       >
                         <PlantArtwork speciesId={species.id} stage="bloom" size={44} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                          <p className="truncate text-[13px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                             {species.name}
                           </p>
-                          <p className="text-[11.5px] text-[var(--text-muted)]">
+                          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
                             {unlocked ? species.description : `Unlocks at Level ${species.unlockLevel}`}
                           </p>
                         </div>
-                        {!unlocked && <Lock className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />}
+                        {!unlocked && <Lock className="h-4 w-4 shrink-0 text-[#7B758A] dark:text-[#8E89A3]" />}
                       </button>
                     );
                   })}
@@ -907,17 +892,17 @@ export function GardenView() {
                 return (
                   <div
                     key={species.id}
-                    className={`flex flex-col justify-between rounded-[var(--radius-lg)] border p-4 ${
+                    className={`flex flex-col justify-between rounded-2xl border p-4 ${
                       unlocked
-                        ? 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 opacity-75'
+                        ? 'border-[#E6E2D8] bg-[#FAF9F6] dark:border-[#2C2F40] dark:bg-[#13141B]'
+                        : 'border-[#E6E2D8] bg-[#F4F2EC]/60 opacity-75 dark:border-[#2C2F40] dark:bg-[#171923]'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
+                      <div className="flex items-center justify-between text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
                         <span>Level {species.unlockLevel}</span>
                         {unlocked ? (
-                          <span className="font-medium text-[var(--semantic-success-text)]">
+                          <span className="font-medium text-[#2F8D6A] dark:text-[#9BE0C4]">
                             Unlocked
                           </span>
                         ) : (
@@ -934,10 +919,10 @@ export function GardenView() {
                           size={78}
                         />
                       </div>
-                      <p className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      <p className="text-[14px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {species.name}
                       </p>
-                      <p className="mt-1 text-[12px] text-[var(--text-muted)]">
+                      <p className="mt-1 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                         {species.description}
                       </p>
                     </div>
@@ -950,7 +935,7 @@ export function GardenView() {
                           setSelectedPlotIndex(emptyPlot ? emptyPlot.index : 0);
                           setActiveTab('garden');
                         }}
-                        className="planner-btn mt-3 w-full border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] py-1.5 text-[12px] text-[var(--accent-brand-text)] hover:opacity-90"
+                        className="mt-3 w-full rounded-xl bg-[#EFEBF9] px-3 py-1.5 text-[12px] font-medium text-[#4C3696] transition-colors hover:bg-[#E2DAF6] dark:bg-[#2A2542] dark:text-[#DCD3FC]"
                       >
                         Place in garden
                       </button>
@@ -972,24 +957,24 @@ export function GardenView() {
                 return (
                   <div
                     key={decor.id}
-                    className={`flex items-start gap-3.5 rounded-[var(--radius-lg)] border p-4 ${
+                    className={`flex items-start gap-3.5 rounded-2xl border p-4 ${
                       unlocked
-                        ? 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 opacity-75'
+                        ? 'border-[#E6E2D8] bg-[#FAF9F6] dark:border-[#2C2F40] dark:bg-[#13141B]'
+                        : 'border-[#E6E2D8] bg-[#F4F2EC]/60 opacity-75 dark:border-[#2C2F40] dark:bg-[#171923]'
                     }`}
                   >
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--divider)] bg-[var(--bg-surface)]">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-[#1C1E2A]">
                       <DecorationArtwork id={decor.id} size={42} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
                         <span>Level {decor.unlockLevel}</span>
                         <span>{unlocked ? 'Unlocked' : 'Locked'}</span>
                       </div>
-                      <p className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                      <p className="mt-0.5 text-[14px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {decor.name}
                       </p>
-                      <p className="mt-1 text-[12px] text-[var(--text-muted)]">
+                      <p className="mt-1 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                         {decor.description}
                       </p>
                       {unlocked && (
@@ -1003,7 +988,7 @@ export function GardenView() {
                             setActiveTab('garden');
                             showNotice(`Placed ${decor.name} in ${DECORATION_SLOT_LABELS[target]}.`);
                           }}
-                          className="mt-2.5 text-[12px] font-medium text-[var(--accent-brand-text)] hover:underline"
+                          className="mt-2.5 text-[12px] font-medium text-[#735BC4] hover:underline dark:text-[#B9A7F8]"
                         >
                           Place in corner
                         </button>
@@ -1035,52 +1020,50 @@ export function GardenView() {
               return (
                 <div
                   key={badge.id}
-                  className={`flex flex-col justify-between rounded-[var(--radius-lg)] border p-4 ${
+                  className={`flex flex-col justify-between rounded-2xl border p-4 ${
                     unlocked
                       ? `${style.borderSoft} ${style.softBg}`
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] opacity-80'
+                      : 'border-[#E6E2D8] bg-[#FAF9F6] opacity-80 dark:border-[#2C2F40] dark:bg-[#13141B]'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                           unlocked
-                            ? 'bg-[var(--bg-surface)]/85 text-[var(--text-primary)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                            ? 'bg-white/80 text-[#1E1B2E] dark:bg-[#13141B]/70 dark:text-[#F2F0F7]'
+                            : 'bg-[#ECE8DF] text-[#7B758A] dark:bg-[#242736] dark:text-[#8E89A3]'
                         }`}
                       >
-                        {unlocked ? <Award className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                        {unlocked ? <Award className="h-4.5 w-4.5" /> : <Lock className="h-4 w-4" />}
                       </div>
                       <span
-                        className={`text-[11.5px] font-medium ${
-                          unlocked ? style.softText : 'text-[var(--text-muted)]'
+                        className={`text-[11px] font-medium ${
+                          unlocked ? style.softText : 'text-[#7B758A] dark:text-[#8E89A3]'
                         }`}
                       >
                         {unlocked ? 'Unlocked' : 'Locked'}
                       </span>
                     </div>
-                    <p className="mt-3 text-[14.5px] font-semibold text-[var(--text-primary)]">
+                    <p className="mt-3 text-[14.5px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                       {badge.title}
                     </p>
-                    <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+                    <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
                       {badge.description}
                     </p>
                   </div>
 
                   <div className="mt-4 space-y-1">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]/75">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/70 dark:bg-[#242736]">
                       <div
-                        className={`dashboard-bar-fill h-full rounded-full ${
-                          unlocked ? '' : 'bg-[var(--border-strong)]'
-                        }`}
+                        className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${unlocked ? 100 : pct}%`,
-                          ...(unlocked ? { backgroundColor: style.barHex } : {}),
+                          backgroundColor: unlocked ? style.barHex : '#B7B1A3',
                         }}
                       />
                     </div>
-                    <p className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                    <p className="font-mono text-[11px] tabular-nums text-[#5B556B] dark:text-[#B8B3C8]">
                       {unlocked ? 'Completed' : prog.label}
                     </p>
                   </div>
@@ -1097,40 +1080,40 @@ export function GardenView() {
           <Card className="lg:col-span-4">
             <CardHeader title="Today’s summary" subtitle={formatReadableDate(todayISO)} />
             <div className="space-y-3 text-[13.5px]">
-              <div className="flex items-center justify-between border-b border-[var(--divider)] pb-2.5">
-                <span className="text-[var(--text-secondary)]">Estimated XP today</span>
-                <span className="font-mono font-semibold tabular-nums text-[var(--semantic-success-text)]">
+              <div className="flex items-center justify-between border-b border-[#EFECE4] pb-2.5 dark:border-[#262939]">
+                <span className="text-[#5B556B] dark:text-[#B8B3C8]">Estimated XP today</span>
+                <span className="font-mono font-semibold tabular-nums text-[#2F8D6A] dark:text-[#9BE0C4]">
                   +{todaySummary.estimatedTodayXP} XP
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Tasks completed</span>
-                <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                <span className="text-[#5B556B] dark:text-[#B8B3C8]">Tasks completed</span>
+                <span className="font-mono tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
                   {todaySummary.tasksToday}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Habits checked</span>
-                <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                <span className="text-[#5B556B] dark:text-[#B8B3C8]">Habits checked</span>
+                <span className="font-mono tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
                   {todaySummary.habitsToday}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Workouts logged</span>
-                <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                <span className="text-[#5B556B] dark:text-[#B8B3C8]">Workouts logged</span>
+                <span className="font-mono tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
                   {todaySummary.workoutsToday}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Journal entry</span>
-                <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                <span className="text-[#5B556B] dark:text-[#B8B3C8]">Journal entry</span>
+                <span className="font-mono tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
                   {todaySummary.journalToday > 0 ? 'Done' : 'Not yet'}
                 </span>
               </div>
             </div>
 
-            <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--divider)] bg-[var(--bg-canvas)] p-3.5 text-[12px] text-[var(--text-secondary)]">
-              <p className="font-semibold text-[var(--text-primary)]">How XP is earned</p>
+            <div className="mt-5 rounded-xl border border-[#EFECE4] bg-[#FAF9F6] p-3.5 text-[12px] text-[#5B556B] dark:border-[#262939] dark:bg-[#13141B] dark:text-[#B8B3C8]">
+              <p className="font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">How XP is earned</p>
               <p className="mt-1.5 leading-relaxed">
                 Task +{GARDEN_XP_VALUES.task} · Habit +{GARDEN_XP_VALUES.habit} · Study 25m+ +{GARDEN_XP_VALUES.study} · Workout +{GARDEN_XP_VALUES.workout} · Journal +{GARDEN_XP_VALUES.journal} · Goal 50% +{GARDEN_XP_VALUES.goal50} · Goal 100% +{GARDEN_XP_VALUES.goal100} · Book finished +{GARDEN_XP_VALUES.book}.
               </p>
@@ -1143,27 +1126,25 @@ export function GardenView() {
               subtitle="Each completed action awards XP once to keep growth calm and honest."
             />
             {activityFeed.length === 0 ? (
-              <EmptyState
-                compact
-                title="No XP logged yet"
-                description="Complete a task, habit, workout, study session, or journal entry to earn your first XP."
-              />
+              <div className="py-10 text-center text-[13.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                Complete a task, habit, workout, study session, or journal entry to earn your first XP.
+              </div>
             ) : (
-              <ul className="max-h-[420px] divide-y divide-[var(--divider)] overflow-y-auto pr-1">
+              <ul className="max-h-[420px] divide-y divide-[#EFECE4] overflow-y-auto pr-1 dark:divide-[#262939]">
                 {activityFeed.slice(0, 40).map((entry) => (
                   <li key={entry.key} className="flex items-center justify-between gap-3 py-3 first:pt-0">
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] font-medium text-[var(--text-primary)]">
+                      <p className="truncate text-[13.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {entry.label}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                         <span>{entry.category}</span>
                         <span aria-hidden="true">·</span>
                         <Clock className="h-3 w-3 shrink-0" />
                         <span>{entry.detail}</span>
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-[var(--semantic-success-text)]">
+                    <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-[#2F8D6A] dark:text-[#9BE0C4]">
                       +{entry.xp} XP
                     </span>
                   </li>
@@ -1173,6 +1154,6 @@ export function GardenView() {
           </Card>
         </div>
       )}
-    </PageContainer>
+    </div>
   );
 }

@@ -18,6 +18,21 @@ import {
   type FiredReminderMap,
   type SnoozeMap,
 } from '../utils/reminderUtils';
+import {
+  buildDailyNudgeSummaryNotification,
+  buildSmartNudgeDailySummaryKey,
+  evaluateSmartNudges,
+  snoozeSmartNudgeForToday,
+  type SmartNudge,
+  type SmartNudgeHabitInput,
+} from '../utils/smartNudgeUtils';
+import type {
+  IntelligenceCalendarEvent,
+  IntelligenceGoal,
+  IntelligenceTask,
+  IntelligenceTimeBlock,
+} from '../utils/productivityIntelligenceUtils';
+import { toISODate } from '../utils/dateUtils';
 
 interface ReminderRuntimeStorage {
   snoozed: SnoozeMap;
@@ -76,6 +91,8 @@ interface ReminderContextValue {
   activeReminders: ActiveReminder[];
   groupedReminders: GroupedReminders;
   unreadCount: number;
+  smartNudges: SmartNudge[];
+  smartNudgeCount: number;
   isQuietHoursActive: boolean;
   permissionState: NotificationPermissionState;
   popoverOpen: boolean;
@@ -84,6 +101,8 @@ interface ReminderContextValue {
   snooze: (key: string, minutes: number) => void;
   dismiss: (key: string) => void;
   dismissAll: () => void;
+  snoozeNudge: (key: string) => void;
+  dismissNudge: (key: string) => void;
   markTaskDone: (taskId: string, reminderKey: string) => void;
   requestPermission: () => Promise<NotificationPermissionState>;
   sendTestNotification: () => { ok: boolean; message: string };
@@ -117,6 +136,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const loaded = loadRuntimeStorage(activeUserId);
     runtimeRef.current = loaded;
+    lastSummaryAttemptDayRef.current = null;
     setRuntime(loaded);
     setPopoverOpen(false);
     setPermissionState(getBrowserNotificationPermission());
@@ -132,6 +152,90 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
   stateRef.current = state;
   const settingsRef = useRef(notificationSettings);
   settingsRef.current = notificationSettings;
+  const lastSummaryAttemptDayRef = useRef<string | null>(null);
+
+  // Strictly allowlisted projections for Phase 5D smart nudges
+  const smartTasks = useMemo<IntelligenceTask[]>(
+    () =>
+      state.tasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        priority: t.priority,
+        dueDate: t.dueDate,
+        dueTime: t.dueTime,
+        completed: t.completed,
+        completedAt: t.completedAt,
+        category: t.category,
+      })),
+    [state.tasks]
+  );
+
+  const smartHabits = useMemo<SmartNudgeHabitInput[]>(
+    () =>
+      state.habits.map((h) => ({
+        id: h.id,
+        title: h.title,
+        category: h.category,
+        targetDaysPerWeek: h.targetDaysPerWeek,
+        completedDates: h.completedDates,
+        createdAt: h.createdAt,
+        hasReminderTime: Boolean(h.reminderTime && h.reminderTime.trim()),
+      })),
+    [state.habits]
+  );
+
+  const smartGoals = useMemo<IntelligenceGoal[]>(
+    () =>
+      state.goals.map((g) => ({
+        id: g.id,
+        title: g.title,
+        category: g.category,
+        progress: g.progress,
+        targetDate: g.targetDate,
+      })),
+    [state.goals]
+  );
+
+  const smartEvents = useMemo<IntelligenceCalendarEvent[]>(
+    () =>
+      state.events.map((ev) => ({
+        id: ev.id,
+        title: ev.title,
+        date: ev.date,
+        startTime: ev.startTime,
+        endTime: ev.endTime,
+        category: ev.category,
+      })),
+    [state.events]
+  );
+
+  const smartTimeBlocks = useMemo<IntelligenceTimeBlock[]>(
+    () =>
+      state.timeBlocks.map((tb) => ({
+        id: tb.id,
+        date: tb.date,
+        time: tb.time,
+        duration: tb.duration,
+        done: tb.done,
+        title: tb.title,
+      })),
+    [state.timeBlocks]
+  );
+
+  const smartDataRef = useRef({
+    tasks: smartTasks,
+    habits: smartHabits,
+    goals: smartGoals,
+    events: smartEvents,
+    timeBlocks: smartTimeBlocks,
+  });
+  smartDataRef.current = {
+    tasks: smartTasks,
+    habits: smartHabits,
+    goals: smartGoals,
+    events: smartEvents,
+    timeBlocks: smartTimeBlocks,
+  };
 
   // Evaluate and dispatch newly triggered browser notifications + single gentle chime
   const checkRemindersNow = useCallback(() => {
@@ -163,7 +267,9 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       if (
         Object.keys(activeSnapshot.snoozed).length !== Object.keys(currentRuntime.snoozed).length ||
         Object.keys(activeSnapshot.dismissed).length !==
-          Object.keys(currentRuntime.dismissed).length
+          Object.keys(currentRuntime.dismissed).length ||
+        Object.keys(activeSnapshot.browserNotified).length !==
+          Object.keys(currentRuntime.browserNotified).length
       ) {
         commitRuntime(activeSnapshot);
       }
@@ -181,8 +287,6 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       respectQuietHours: true,
       excludeFired: true,
     });
-
-    if (newlyDue.length === 0) return;
 
     let nextBrowserNotified = activeSnapshot.browserNotified;
     let shouldPlayChime = false;
@@ -219,7 +323,59 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       playGentleChime();
     }
 
-    if (nextBrowserNotified !== activeSnapshot.browserNotified) {
+    // Phase 5D: At most ONE calm browser summary notification per day for smart nudges (no chime)
+    if (canShowBrowser) {
+      const todayISO = toISODate(now);
+      const summaryKey = buildSmartNudgeDailySummaryKey(todayISO);
+      if (
+        !nextBrowserNotified[summaryKey] &&
+        lastSummaryAttemptDayRef.current !== todayISO
+      ) {
+        const data = smartDataRef.current;
+        const nudgesForAlert = evaluateSmartNudges(
+          {
+            tasks: data.tasks,
+            habits: data.habits,
+            goals: data.goals,
+            events: data.events,
+            timeBlocks: data.timeBlocks,
+            quietHours: {
+              quietHoursStart: settings.quietHoursStart,
+              quietHoursEnd: settings.quietHoursEnd,
+            },
+            settings,
+          },
+          {
+            now,
+            snoozedMap: activeSnapshot.snoozed,
+            dismissedMap: activeSnapshot.dismissed,
+            respectQuietHours: true,
+            respectDigestTime: true,
+          }
+        );
+
+        const summary = buildDailyNudgeSummaryNotification(nudgesForAlert, todayISO);
+        if (summary) {
+          lastSummaryAttemptDayRef.current = todayISO;
+          nextBrowserNotified = markReminderFired(nextBrowserNotified, summary.key, nowMs);
+          sendBrowserNotification({
+            title: summary.title,
+            body: summary.body,
+            tag: summary.tag,
+            onClick: () => setPopoverOpen(true),
+          });
+        }
+      }
+    }
+
+    if (
+      nextBrowserNotified !== activeSnapshot.browserNotified ||
+      Object.keys(activeSnapshot.snoozed).length !== Object.keys(currentRuntime.snoozed).length ||
+      Object.keys(activeSnapshot.dismissed).length !==
+        Object.keys(currentRuntime.dismissed).length ||
+      Object.keys(activeSnapshot.browserNotified).length !==
+        Object.keys(currentRuntime.browserNotified).length
+    ) {
       commitRuntime({
         ...activeSnapshot,
         browserNotified: nextBrowserNotified,
@@ -261,6 +417,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     state.habits,
     state.events,
     state.goals,
+    state.timeBlocks,
     notificationSettings,
     checkRemindersNow,
   ]);
@@ -303,6 +460,42 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     return { dueNow, overdue, upcomingToday, goalDeadlines };
   }, [activeReminders]);
 
+  // Phase 5D: In-app smart nudges (kept separate from urgent unreadCount; visible calmly during quiet hours)
+  const smartNudges = useMemo<SmartNudge[]>(() => {
+    if (!notificationSettings.enabled) return [];
+    return evaluateSmartNudges(
+      {
+        tasks: smartTasks,
+        habits: smartHabits,
+        goals: smartGoals,
+        events: smartEvents,
+        timeBlocks: smartTimeBlocks,
+        quietHours: {
+          quietHoursStart: notificationSettings.quietHoursStart,
+          quietHoursEnd: notificationSettings.quietHoursEnd,
+        },
+        settings: notificationSettings,
+      },
+      {
+        now: tickNow,
+        snoozedMap: runtime.snoozed,
+        dismissedMap: runtime.dismissed,
+        respectQuietHours: false,
+        respectDigestTime: true,
+      }
+    );
+  }, [
+    smartTasks,
+    smartHabits,
+    smartGoals,
+    smartEvents,
+    smartTimeBlocks,
+    notificationSettings,
+    tickNow,
+    runtime.snoozed,
+    runtime.dismissed,
+  ]);
+
   const snooze = useCallback(
     (key: string, minutes: number) => {
       const nowMs = Date.now();
@@ -341,6 +534,28 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       dismissed: nextDismissed,
     });
   }, [activeReminders, commitRuntime]);
+
+  const snoozeNudge = useCallback(
+    (key: string) => {
+      const nextSnoozed = snoozeSmartNudgeForToday(runtimeRef.current.snoozed, key, new Date());
+      commitRuntime({
+        ...runtimeRef.current,
+        snoozed: nextSnoozed,
+      });
+    },
+    [commitRuntime]
+  );
+
+  const dismissNudge = useCallback(
+    (key: string) => {
+      const nextDismissed = markReminderFired(runtimeRef.current.dismissed, key, Date.now());
+      commitRuntime({
+        ...runtimeRef.current,
+        dismissed: nextDismissed,
+      });
+    },
+    [commitRuntime]
+  );
 
   const markTaskDone = useCallback(
     (taskId: string, reminderKey: string) => {
@@ -414,6 +629,8 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       activeReminders,
       groupedReminders,
       unreadCount: activeReminders.length,
+      smartNudges,
+      smartNudgeCount: smartNudges.length,
       isQuietHoursActive,
       permissionState,
       popoverOpen,
@@ -422,6 +639,8 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       snooze,
       dismiss,
       dismissAll,
+      snoozeNudge,
+      dismissNudge,
       markTaskDone,
       requestPermission,
       sendTestNotification,
@@ -430,6 +649,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     [
       activeReminders,
       groupedReminders,
+      smartNudges,
       isQuietHoursActive,
       permissionState,
       popoverOpen,
@@ -437,6 +657,8 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       snooze,
       dismiss,
       dismissAll,
+      snoozeNudge,
+      dismissNudge,
       markTaskDone,
       requestPermission,
       sendTestNotification,

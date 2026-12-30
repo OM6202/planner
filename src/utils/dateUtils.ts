@@ -1,5 +1,6 @@
 export function toISODate(date: Date): string {
-  const y = date.getFullYear();
+  const rawYear = date.getFullYear();
+  const y = rawYear < 0 ? `-${String(Math.abs(rawYear)).padStart(4, '0')}` : String(rawYear).padStart(4, '0');
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
@@ -24,18 +25,6 @@ export function getLastNDays(n: number, referenceISO: string = getTodayISO()): s
   return days;
 }
 
-/**
- * Returns the 7 ISO dates (YYYY-MM-DD) for the calendar week containing `referenceISO`,
- * ordered strictly from Sunday (index 0) through Saturday (index 6).
- */
-export function getCurrentWeekSunToSat(referenceISO: string = getTodayISO()): string[] {
-  const [y, m, d] = referenceISO.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  const dayOfWeek = dt.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-  const sundayISO = addDaysISO(referenceISO, -dayOfWeek);
-  return Array.from({ length: 7 }, (_, i) => addDaysISO(sundayISO, i));
-}
-
 export function getDayShortLabel(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
@@ -47,9 +36,9 @@ export function getDayNumber(isoDate: string): number {
 }
 
 export function formatReadableDate(isoDate: string, includeYear = true): string {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '—';
+  if (!isoDate || !/^\d{4,6}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '—';
   const [y, m, d] = isoDate.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
+  const dt = createLocalDate(y, m - 1, d);
   if (Number.isNaN(dt.getTime())) return isoDate;
   return dt.toLocaleDateString('en-US', {
     month: 'short',
@@ -87,7 +76,7 @@ export function calculateHabitStreak(completedDates: string[], todayISO: string 
   return streak;
 }
 
-export const MONTHS_2027 = [
+export const MONTH_NAMES = [
   'January',
   'February',
   'March',
@@ -102,6 +91,8 @@ export const MONTHS_2027 = [
   'December',
 ];
 
+export const MONTHS_2027 = MONTH_NAMES;
+
 export const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export interface CalendarCell {
@@ -110,16 +101,23 @@ export interface CalendarCell {
   inCurrentMonth: boolean;
 }
 
+function createLocalDate(year: number, monthIndex: number, day: number): Date {
+  const dt = new Date(0);
+  dt.setFullYear(year, monthIndex, day);
+  dt.setHours(0, 0, 0, 0);
+  return dt;
+}
+
 export function buildMonthGrid(year: number, monthIndex: number): CalendarCell[] {
-  const firstDay = new Date(year, monthIndex, 1);
+  const firstDay = createLocalDate(year, monthIndex, 1);
   const startOffset = firstDay.getDay(); // 0 = Sun
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const prevMonthDays = new Date(year, monthIndex, 0).getDate();
+  const daysInMonth = createLocalDate(year, monthIndex + 1, 0).getDate();
+  const prevMonthDays = createLocalDate(year, monthIndex, 0).getDate();
 
   const cells: CalendarCell[] = [];
 
   for (let i = startOffset - 1; i >= 0; i--) {
-    const dt = new Date(year, monthIndex - 1, prevMonthDays - i);
+    const dt = createLocalDate(year, monthIndex - 1, prevMonthDays - i);
     cells.push({
       isoDate: toISODate(dt),
       day: dt.getDate(),
@@ -128,7 +126,7 @@ export function buildMonthGrid(year: number, monthIndex: number): CalendarCell[]
   }
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const dt = new Date(year, monthIndex, d);
+    const dt = createLocalDate(year, monthIndex, d);
     cells.push({
       isoDate: toISODate(dt),
       day: d,
@@ -138,7 +136,7 @@ export function buildMonthGrid(year: number, monthIndex: number): CalendarCell[]
 
   const remaining = 42 - cells.length;
   for (let d = 1; d <= remaining; d++) {
-    const dt = new Date(year, monthIndex + 1, d);
+    const dt = createLocalDate(year, monthIndex + 1, d);
     cells.push({
       isoDate: toISODate(dt),
       day: d,

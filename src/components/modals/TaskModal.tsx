@@ -72,16 +72,12 @@ export function TaskModal({
 
   return (
     <Modal open={open} title={editingTask ? 'Edit task' : 'Create new task'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4.5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label
-            htmlFor="task-modal-title"
-            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-          >
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Title
           </label>
           <input
-            id="task-modal-title"
             type="text"
             value={title}
             onChange={(e) => {
@@ -90,36 +86,20 @@ export function TaskModal({
             }}
             placeholder="e.g., Outline February study schedule"
             autoFocus
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'task-modal-title-error' : undefined}
-            className={`planner-input ${
-              error ? 'border-[var(--semantic-danger)] focus:border-[var(--semantic-danger)]' : ''
-            }`}
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
           />
-          {error && (
-            <p
-              id="task-modal-title-error"
-              role="alert"
-              className="mt-1.5 text-[12px] font-medium text-[var(--semantic-danger-text)]"
-            >
-              {error}
-            </p>
-          )}
+          {error && <p className="mt-1 text-[12px] text-[#C0567E]">{error}</p>}
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label
-              htmlFor="task-modal-category"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Category
             </label>
             <select
-              id="task-modal-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="planner-input"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-[14px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -129,17 +109,13 @@ export function TaskModal({
             </select>
           </div>
           <div>
-            <label
-              htmlFor="task-modal-priority"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Priority
             </label>
             <select
-              id="task-modal-priority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as Priority)}
-              className="planner-input"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-[14px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               <option value="High">High</option>
               <option value="Medium">Medium</option>
@@ -148,74 +124,62 @@ export function TaskModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label
-              htmlFor="task-modal-due-date"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Due date
             </label>
             <input
-              id="task-modal-due-date"
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="planner-input font-mono text-[13px] tabular-nums"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
           <div>
-            <label
-              htmlFor="task-modal-due-time"
-              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-            >
+            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
               Time (optional)
             </label>
             <input
-              id="task-modal-due-time"
               type="time"
               value={dueTime}
               onChange={(e) => setDueTime(e.target.value)}
-              className="planner-input font-mono text-[13px] tabular-nums"
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
           </div>
         </div>
 
         <div>
-          <label
-            htmlFor="task-modal-notes"
-            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
-          >
+          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Notes (optional)
           </label>
           <textarea
-            id="task-modal-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            placeholder="Any helpful context, checklist note, or link..."
-            className="planner-input resize-none leading-relaxed"
+            rows={2}
+            placeholder="Any helpful context or link..."
+            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
           />
         </div>
 
         <div>
-          <span className="mb-2 block text-[12.5px] font-medium text-[var(--text-secondary)]">
+          <label className="mb-2 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
             Pastel accent
-          </span>
+          </label>
           <PastelColorPicker value={color} onChange={setColor} />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--divider)] pt-4">
+        <div className="flex items-center justify-end gap-2.5 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="planner-btn planner-btn-secondary h-9.5 px-4"
+            className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="planner-btn planner-btn-primary h-9.5 px-4"
+            className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
           >
             {editingTask ? 'Save changes' : 'Add task'}
           </button>

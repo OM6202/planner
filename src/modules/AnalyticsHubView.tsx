@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  AlertCircle,
   BarChart3,
   BookOpen,
   CalendarRange,
@@ -14,6 +13,7 @@ import {
   RefreshCw,
   Sprout,
   Wallet,
+  AlertCircle,
   X,
 } from 'lucide-react';
 import type { FinanceBudget } from '../types/planner';
@@ -57,7 +57,6 @@ import {
   AnalyticsHealthReadingTab,
 } from '../components/analytics/AnalyticsTabsB';
 import { AnalyticsReportsTab } from '../components/analytics/AnalyticsReportsTab';
-import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 
 type AnalyticsTabId =
   | 'overview'
@@ -340,119 +339,83 @@ export function AnalyticsHubView() {
       : 'All recorded planner history';
 
   return (
-    <PageContainer size="wide">
-      {/* Editorial Workspace Header */}
-      <WorkspaceHeader
-        editorial
-        eyebrow={activeTab === 'reports' ? 'Weekly & monthly summaries' : rangeDescription}
-        title="Analytics Hub"
-        description="Unified insights across your tasks, study time, habits, finances, wellness, and garden."
-        action={
-          <>
-            {isConfigured && user?.id && (
-              <button
-                type="button"
-                disabled={loadingExtra}
-                onClick={() => void loadAnalyticsExtras(user.id)}
-                aria-label="Refresh analytics data"
-                className="planner-btn planner-btn-secondary"
-              >
-                {loadingExtra ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
-                )}
-                Refresh
-              </button>
-            )}
+    <div className="view-enter mx-auto max-w-[1180px] space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Analytics Hub
+          </h1>
+          <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
+            Unified insights across your tasks, study time, habits, finances, wellness, and garden.
+          </p>
+        </div>
 
-            {/* Quick CSV Export Menu */}
-            <div className="relative" ref={exportMenuRef}>
-              <button
-                type="button"
-                onClick={() => setExportMenuOpen((v) => !v)}
-                aria-expanded={exportMenuOpen}
-                className="planner-btn planner-btn-primary"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Export CSV
-              </button>
-              {exportMenuOpen && (
-                <div
-                  role="menu"
-                  className="absolute left-0 z-30 mt-2 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] py-1.5 shadow-[var(--shadow-popover)] sm:left-auto sm:right-0"
-                >
-                  <p className="border-b border-[var(--divider)] px-3.5 py-2 text-[12px] font-medium text-[var(--text-muted)]">
-                    Export for {activeRange.label}
-                  </p>
-                  {quickExports.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleExport(item.label.replace(/ CSV$/, ''), item.run())}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[12.5px] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
-                    >
-                      <span>{item.label}</span>
-                      <Download className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
-        }
-      />
-
-      {/* Clean Underline Tab Navigation */}
-      <nav
-        aria-label="Analytics sections"
-        className="-mb-2 flex gap-1 overflow-x-auto border-b border-[var(--divider)]"
-      >
-        {ANALYTICS_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
+        <div className="flex flex-wrap items-center gap-2">
+          {isConfigured && user?.id && (
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`relative inline-flex shrink-0 items-center gap-2 px-3 pb-3 pt-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                active
-                  ? 'text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
+              disabled={loadingExtra}
+              onClick={() => void loadAnalyticsExtras(user.id)}
+              aria-label="Refresh analytics data"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3 text-[12.5px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] disabled:opacity-60 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
             >
-              <Icon
-                className={`h-4 w-4 ${active ? 'text-[var(--accent-brand-icon)]' : ''}`}
-                aria-hidden="true"
-              />
-              {tab.label}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[var(--accent-brand)]"
-                />
+              {loadingExtra ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
               )}
+              Refresh
             </button>
-          );
-        })}
-      </nav>
+          )}
 
-      {/* Lightweight Global Date Range Filter (hidden on Reports tab, which uses its own navigator) */}
+          {/* Quick CSV Export Menu */}
+          <div className="relative" ref={exportMenuRef}>
+            <button
+              type="button"
+              onClick={() => setExportMenuOpen((v) => !v)}
+              aria-expanded={exportMenuOpen}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#735BC4] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#6149B0] whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            {exportMenuOpen && (
+              <div
+                role="menu"
+                className="absolute left-0 z-30 mt-2 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#E6E2D8] bg-white py-1.5 shadow-xl sm:left-auto sm:right-0 dark:border-[#2C2F40] dark:bg-[#1C1E2A]"
+              >
+                <p className="px-3.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#7B758A] dark:text-[#8E89A3]">
+                  Export for {activeRange.label}
+                </p>
+                {quickExports.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleExport(item.label.replace(/ CSV$/, ''), item.run())}
+                    className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[12.5px] text-[#1E1B2E] transition-colors hover:bg-[#F4F2EC] dark:text-[#F2F0F7] dark:hover:bg-[#242736]"
+                  >
+                    <span>{item.label}</span>
+                    <Download className="h-3 w-3 text-[#7B758A] dark:text-[#8E89A3]" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Global Date Range Filter (hidden on Reports tab, which uses its own week/month navigator) */}
       {activeTab !== 'reports' && (
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
-            <CalendarRange
-              className="h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]"
-              aria-hidden="true"
-            />
-            <span className="font-mono text-[12.5px] tabular-nums">{rangeDescription}</span>
+        <div className="planner-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <CalendarRange className="h-4 w-4 shrink-0 text-[#735BC4] dark:text-[#B9A7F8]" />
+            <span>{rangeDescription}</span>
           </div>
 
           <div
-            className="flex gap-1 overflow-x-auto rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1"
+            className="flex gap-1 overflow-x-auto pb-0.5 sm:pb-0"
             role="group"
             aria-label="Analytics date range filter"
           >
@@ -464,10 +427,10 @@ export function AnalyticsHubView() {
                   type="button"
                   onClick={() => setDatePreset(opt.value)}
                   aria-pressed={active}
-                  className={`rounded-[var(--radius-sm)] px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  className={`rounded-xl px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
+                      : 'text-[#5B556B] hover:bg-[#F2F0EA] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
                   }`}
                 >
                   {opt.label}
@@ -482,17 +445,17 @@ export function AnalyticsHubView() {
       {(cloudStatus === 'loading' || loadingExtra) && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] px-4 py-2.5 text-[12.5px] text-[var(--text-secondary)]"
+          className="flex items-center gap-2 rounded-2xl border border-[#E6E2D8] bg-white px-4 py-2.5 text-[12.5px] text-[#5B556B] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8]"
         >
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-brand)]" />
-          <span>Syncing latest study sessions and budget records…</span>
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#735BC4] dark:text-[#B9A7F8]" />
+          <span>Syncing latest study sessions and budget records...</span>
         </div>
       )}
 
       {loadError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-2.5 text-[12.5px] text-[var(--semantic-danger-text)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-2.5 text-[12.5px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
         >
           <span className="inline-flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -513,12 +476,12 @@ export function AnalyticsHubView() {
       {exportFeedback && (
         <div
           role={exportFeedback.kind === 'error' ? 'alert' : 'status'}
-          className={`flex items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-2.5 text-[12.5px] ${
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-[12.5px] ${
             exportFeedback.kind === 'success'
-              ? 'border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]'
+              ? 'border-[#C7E6D8] bg-[#E3F4EC] text-[#1F6A4E] dark:border-[#2C4A3E] dark:bg-[#1E332C] dark:text-[#9CE0C5]'
               : exportFeedback.kind === 'empty'
-                ? 'border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] text-[var(--semantic-warning-text)]'
-                : 'border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] text-[var(--semantic-danger-text)]'
+                ? 'border-[#EBDDC0] bg-[#F7F0DF] text-[#7F5C1E] dark:border-[#4B3F2C] dark:bg-[#332B1F] dark:text-[#EED096]'
+                : 'border-[#F2D0DE] bg-[#FAE8EF] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]'
           }`}
         >
           <span className="inline-flex items-center gap-2">
@@ -533,12 +496,39 @@ export function AnalyticsHubView() {
             type="button"
             onClick={() => setExportFeedback(null)}
             aria-label="Dismiss export notice"
-            className="rounded-[var(--radius-sm)] p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
+            className="rounded-lg p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
+
+      {/* Analytics Tabs Navigation */}
+      <nav
+        aria-label="Analytics sections"
+        className="flex gap-1.5 overflow-x-auto border-b border-[#E6E2D8] pb-2 dark:border-[#2C2F40]"
+      >
+        {ANALYTICS_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                active
+                  ? 'bg-[#735BC4] text-white shadow-2xs'
+                  : 'text-[#5B556B] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Active Tab Panel */}
       <div
@@ -616,6 +606,6 @@ export function AnalyticsHubView() {
           />
         )}
       </div>
-    </PageContainer>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   BellRing,
   Calendar,
   CheckCircle2,
+  Clock,
   History,
   Loader2,
   Pause,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 import { usePlanner } from '../../context/PlannerContext';
 import { useAuth } from '../../context/AuthContext';
-import { Card, EmptyState } from '../ui/Card';
+import { Card } from '../ui/Card';
 import {
   fetchStudySessionHistory,
   markPomodoroStudyHourDelta,
@@ -149,9 +150,10 @@ const MODE_META: Record<
     label: string;
     shortLabel: string;
     stroke: string;
-    accentBar: string;
     softBg: string;
     softText: string;
+    ringTint: string;
+    accentBorder: string;
     buttonBg: string;
     buttonHover: string;
     dotBg: string;
@@ -159,36 +161,39 @@ const MODE_META: Record<
 > = {
   focus: {
     label: 'Focus',
-    shortLabel: 'Deep focus',
-    stroke: 'var(--accent-brand)',
-    accentBar: 'bg-[var(--accent-brand)]',
-    softBg: 'bg-[var(--accent-brand-soft)]',
-    softText: 'text-[var(--accent-brand-text)]',
-    buttonBg: 'bg-[var(--accent-brand)]',
-    buttonHover: 'hover:bg-[var(--accent-brand-hover)]',
-    dotBg: 'bg-[var(--accent-brand)]',
+    shortLabel: 'Deep Focus',
+    stroke: '#735BC4',
+    softBg: 'bg-[#EFEBF9] dark:bg-[#2A2542]',
+    softText: 'text-[#4C3696] dark:text-[#DCD3FC]',
+    ringTint: 'bg-[#F8F6FD] dark:bg-[#1E1C2D]',
+    accentBorder: 'border-t-[#735BC4] dark:border-t-[#957FEF]',
+    buttonBg: 'bg-[#735BC4]',
+    buttonHover: 'hover:bg-[#6149B0]',
+    dotBg: 'bg-[#735BC4] dark:bg-[#957FEF]',
   },
   short: {
     label: 'Short Break',
-    shortLabel: 'Rest & stretch',
-    stroke: 'var(--semantic-success)',
-    accentBar: 'bg-[var(--semantic-success)]',
-    softBg: 'bg-[var(--semantic-success-soft)]',
-    softText: 'text-[var(--semantic-success-text)]',
-    buttonBg: 'bg-[var(--semantic-success)]',
-    buttonHover: 'hover:brightness-[0.94]',
-    dotBg: 'bg-[var(--semantic-success)]',
+    shortLabel: 'Rest & Stretch',
+    stroke: '#2F8D6A',
+    softBg: 'bg-[#E3F4EC] dark:bg-[#1E332C]',
+    softText: 'text-[#1F6A4E] dark:text-[#9CE0C5]',
+    ringTint: 'bg-[#F3FAF6] dark:bg-[#172621]',
+    accentBorder: 'border-t-[#2F8D6A] dark:border-t-[#5CC29A]',
+    buttonBg: 'bg-[#2F8D6A]',
+    buttonHover: 'hover:bg-[#267557]',
+    dotBg: 'bg-[#2F8D6A] dark:bg-[#5CC29A]',
   },
   long: {
     label: 'Long Break',
     shortLabel: 'Recharge',
-    stroke: 'var(--semantic-info)',
-    accentBar: 'bg-[var(--semantic-info)]',
-    softBg: 'bg-[var(--semantic-info-soft)]',
-    softText: 'text-[var(--semantic-info-text)]',
-    buttonBg: 'bg-[var(--semantic-info)]',
-    buttonHover: 'hover:brightness-[0.94]',
-    dotBg: 'bg-[var(--semantic-info)]',
+    stroke: '#3F7FB8',
+    softBg: 'bg-[#E5F1FA] dark:bg-[#1E2E3F]',
+    softText: 'text-[#285B89] dark:text-[#A9D1F2]',
+    ringTint: 'bg-[#F3F8FC] dark:bg-[#172330]',
+    accentBorder: 'border-t-[#3F7FB8] dark:border-t-[#6EB0EA]',
+    buttonBg: 'bg-[#3F7FB8]',
+    buttonHover: 'hover:bg-[#326898]',
+    dotBg: 'bg-[#3F7FB8] dark:bg-[#6EB0EA]',
   },
 };
 
@@ -1217,154 +1222,33 @@ export function PomodoroTimer() {
   }, [allDisplaySessions, historyFilter, filterDate, todayISO, weekRange]);
 
   const meta = MODE_META[mode];
-  const radius = 98;
+  const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progressRatio);
   const notificationsActive = notificationStatus === 'granted' && prefs.notificationsEnabled;
-  const isPausedMidSession = !isRunning && secondsLeft < totalSeconds && secondsLeft > 0;
 
   return (
-    <div className="space-y-5">
-      {/* Primary Focus Timer Hero Surface */}
-      <Card className="overflow-hidden p-0">
-        <div className={`h-[3px] w-full transition-colors duration-300 ${meta.accentBar}`} />
-
-        <div className="px-5 pb-6 pt-5 sm:px-7 sm:pb-7 sm:pt-6">
-          {/* Top bar: Mode selector & quiet utility controls */}
-          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+    <div className="space-y-4">
+      <Card className={`border-t-2 ${meta.accentBorder}`}>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          {/* Left: Timer Ring + Controls */}
+          <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
             <div
-              role="tablist"
-              aria-label="Timer mode"
-              className="inline-flex w-full items-center justify-center gap-1 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1 sm:w-auto"
+              className={`relative flex h-[144px] w-[144px] shrink-0 items-center justify-center rounded-full transition-colors ${meta.ringTint}`}
             >
-              {(['focus', 'short', 'long'] as PomodoroMode[]).map((m) => {
-                const active = mode === m;
-                const itemMeta = MODE_META[m];
-                return (
-                  <button
-                    key={m}
-                    role="tab"
-                    aria-selected={active}
-                    type="button"
-                    onClick={() => handleSwitchMode(m)}
-                    className={`flex-1 rounded-[9px] px-3.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 whitespace-nowrap sm:flex-initial ${
-                      active
-                        ? `bg-[var(--bg-surface)] shadow-[var(--shadow-xs)] ${itemMeta.softText}`
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {itemMeta.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1">
-              {notificationStatus === 'default' && (
-                <button
-                  type="button"
-                  onClick={handleNotificationAction}
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-brand-border)] hover:text-[var(--accent-brand-text)]"
-                >
-                  <Bell className="h-3.5 w-3.5" />
-                  <span className="hidden xs:inline sm:inline">Enable alerts</span>
-                </button>
-              )}
-
-              {notificationStatus === 'granted' && (
-                <button
-                  type="button"
-                  onClick={handleNotificationAction}
-                  aria-label={
-                    notificationsActive
-                      ? 'Pause browser notifications'
-                      : 'Resume browser notifications'
-                  }
-                  title={
-                    notificationsActive
-                      ? 'Notifications on — click to pause'
-                      : 'Notifications paused — click to resume'
-                  }
-                  className={`inline-flex h-8.5 items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 text-[12px] font-medium transition-colors ${
-                    notificationsActive
-                      ? 'border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {notificationsActive ? (
-                    <BellRing className="h-3.5 w-3.5" />
-                  ) : (
-                    <BellOff className="h-3.5 w-3.5" />
-                  )}
-                  <span className="hidden sm:inline">{notificationsActive ? 'Alerts on' : 'Paused'}</span>
-                </button>
-              )}
-
-              {notificationStatus === 'denied' && (
-                <span
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-2.5 text-[12px] font-medium text-[var(--semantic-danger-text)]"
-                  title="Browser notifications are blocked in site settings"
-                >
-                  <BellOff className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Blocked</span>
-                </span>
-              )}
-
-              {notificationStatus === 'unsupported' && (
-                <span
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-[12px] text-[var(--text-muted)]"
-                  title="Browser notifications unsupported"
-                >
-                  <BellOff className="h-3.5 w-3.5" />
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setPrefs((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
-                aria-label={prefs.soundEnabled ? 'Mute completion chime' : 'Enable completion chime'}
-                title={prefs.soundEnabled ? 'Sound enabled' : 'Sound muted'}
-                className="flex h-8.5 w-8.5 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                {prefs.soundEnabled ? (
-                  <Volume2 className="h-4 w-4" />
-                ) : (
-                  <VolumeX className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowSettings((s) => !s)}
-                aria-label="Customize timer settings"
-                aria-expanded={showSettings}
-                title="Timer settings"
-                className={`flex h-8.5 w-8.5 items-center justify-center rounded-[var(--radius-sm)] transition-colors ${
-                  showSettings
-                    ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Settings2 className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Centerpiece Timer Ring */}
-          <div className="mt-7 flex flex-col items-center">
-            <div className="relative flex h-[212px] w-[212px] items-center justify-center sm:h-[236px] sm:w-[236px]">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
+              <svg className="h-full w-full -rotate-90" viewBox="0 0 144 144" aria-hidden="true">
                 <circle
-                  cx="110"
-                  cy="110"
+                  cx="72"
+                  cy="72"
                   r={radius}
                   fill="none"
-                  stroke="var(--border-subtle)"
+                  stroke="currentColor"
                   strokeWidth="8"
+                  className="text-[#EFECE4] dark:text-[#262939]"
                 />
                 <circle
-                  cx="110"
-                  cy="110"
+                  cx="72"
+                  cy="72"
                   r={radius}
                   fill="none"
                   stroke={meta.stroke}
@@ -1375,329 +1259,417 @@ export function PomodoroTimer() {
                   className="transition-[stroke-dashoffset] duration-300 ease-linear"
                 />
               </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono text-[28px] font-semibold tracking-tight text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                  {formatClock(secondsLeft)}
+                </span>
+                <span className={`mt-0.5 text-[11px] font-medium ${meta.softText}`}>
+                  {meta.label}
+                </span>
+              </div>
+            </div>
 
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)]">
+            <div className="flex flex-col items-center gap-3 sm:items-start">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <Timer className="h-4 w-4 text-[#735BC4] dark:text-[#B9A7F8]" />
+                <h2 className="text-[16px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+                  Pomodoro Focus Timer
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.softBg} ${meta.softText}`}
+                >
                   <span className={`h-1.5 w-1.5 rounded-full ${meta.dotBg}`} />
                   {meta.shortLabel}
                 </span>
-                <span className="mt-1 font-mono text-[44px] font-semibold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums sm:text-[50px]">
-                  {formatClock(secondsLeft)}
-                </span>
-                <span className="mt-2 font-mono text-[11.5px] text-[var(--text-muted)] tabular-nums">
-                  {isRunning ? 'In session' : isPausedMidSession ? 'Paused' : `${getDurationMinutes(mode, prefs)} min`}
-                </span>
               </div>
-            </div>
 
-            {/* Session cycle progress */}
-            <div
-              className="mt-4 inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)]"
-              aria-label={`Cycle ${stats.cyclePosition} of ${stats.cycleLength}`}
-            >
-              <span>Cycle</span>
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: Math.min(stats.cycleLength, 8) }).map((_, idx) => {
-                  const filled = idx < stats.cyclePosition;
+              <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl bg-[#F2F0EA] p-1 dark:bg-[#242736]">
+                {(['focus', 'short', 'long'] as PomodoroMode[]).map((m) => {
+                  const active = mode === m;
+                  const itemMeta = MODE_META[m];
                   return (
-                    <span
-                      key={idx}
-                      className={`h-2 w-2 rounded-full transition-colors ${
-                        filled ? meta.dotBg : 'bg-[var(--border-hairline)]'
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => handleSwitchMode(m)}
+                      className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                        active
+                          ? `bg-white shadow-xs dark:bg-[#1C1E2A] ${itemMeta.softText}`
+                          : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:text-[#F2F0F7]'
                       }`}
-                    />
+                    >
+                      {itemMeta.label}
+                    </button>
                   );
                 })}
               </div>
-              <span className="font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
-                {stats.cyclePosition}/{stats.cycleLength}
-              </span>
-            </div>
 
-            {/* Focused Primary Controls */}
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={handleReset}
-                aria-label="Reset timer"
-                title="Reset timer"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.95]"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <button
+                  type="button"
+                  onClick={handleToggleRun}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-[13px] font-medium text-white transition-colors whitespace-nowrap ${meta.buttonBg} ${meta.buttonHover}`}
+                >
+                  {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {isRunning
+                    ? 'Pause'
+                    : secondsLeft < totalSeconds && secondsLeft > 0
+                      ? 'Resume'
+                      : 'Start'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Reset timer"
+                  title="Reset timer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  aria-label="Skip to next phase"
+                  title="Skip to next phase (not logged)"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrefs((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
+                  aria-label={prefs.soundEnabled ? 'Mute completion chime' : 'Enable completion chime'}
+                  title={prefs.soundEnabled ? 'Sound enabled' : 'Sound muted'}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                >
+                  {prefs.soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings((s) => !s)}
+                  aria-label="Customize timer settings"
+                  title="Customize timer settings"
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                    showSettings
+                      ? 'border-[#735BC4] bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
+                      : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
+                  }`}
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleToggleRun}
-                className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2 rounded-full px-6 text-[14px] font-medium text-[var(--text-inverse)] shadow-[var(--shadow-xs)] transition-all active:scale-[0.97] whitespace-nowrap ${meta.buttonBg} ${meta.buttonHover}`}
-              >
-                {isRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {isRunning ? 'Pause' : isPausedMidSession ? 'Resume' : 'Start session'}
-              </button>
+              {/* Notification status + explicit Enable control */}
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                {notificationStatus === 'default' && (
+                  <button
+                    type="button"
+                    onClick={handleNotificationAction}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-[11.5px] font-medium text-[#5B556B] transition-colors hover:border-[#735BC4] hover:text-[#4C3696] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#B8B3C8] dark:hover:text-[#DCD3FC]"
+                  >
+                    <Bell className="h-3 w-3" />
+                    Enable Notifications
+                  </button>
+                )}
 
-              <button
-                type="button"
-                onClick={handleSkip}
-                aria-label="Skip to next phase"
-                title="Skip to next phase (not logged)"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.95]"
-              >
-                <SkipForward className="h-4 w-4" />
-              </button>
+                {notificationStatus === 'granted' && (
+                  <button
+                    type="button"
+                    onClick={handleNotificationAction}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                      notificationsActive
+                        ? 'border-[#C7E6D8] bg-[#E3F4EC] text-[#1F6A4E] dark:border-[#2C4A3E] dark:bg-[#1E332C] dark:text-[#9CE0C5]'
+                        : 'border-[#E6E2D8] bg-[#FAF9F6] text-[#7B758A] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#8E89A3]'
+                    }`}
+                    title={
+                      notificationsActive
+                        ? 'Click to pause browser notifications'
+                        : 'Click to resume browser notifications'
+                    }
+                  >
+                    {notificationsActive ? (
+                      <BellRing className="h-3 w-3" />
+                    ) : (
+                      <BellOff className="h-3 w-3" />
+                    )}
+                    Notifications: {notificationsActive ? 'On' : 'Paused'}
+                  </button>
+                )}
+
+                {notificationStatus === 'denied' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2CFD7] bg-[#FCEEF1] px-2.5 py-1 text-[11.5px] font-medium text-[#9E324D] dark:border-[#4F2D37] dark:bg-[#331F26] dark:text-[#F4AEBF]">
+                    <BellOff className="h-3 w-3" />
+                    Notifications: Blocked
+                  </span>
+                )}
+
+                {notificationStatus === 'unsupported' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-[11.5px] text-[#7B758A] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#8E89A3]">
+                    <BellOff className="h-3 w-3" />
+                    Notifications unsupported
+                  </span>
+                )}
+
+                {/* Cycle dots */}
+                <div
+                  className="inline-flex items-center gap-1.5 pl-1"
+                  aria-label={`Cycle ${stats.cyclePosition} of ${stats.cycleLength}`}
+                >
+                  <span className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Cycle</span>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: Math.min(stats.cycleLength, 8) }).map((_, idx) => {
+                      const filled = idx < stats.cyclePosition;
+                      return (
+                        <span
+                          key={idx}
+                          className={`h-2 w-2 rounded-full transition-colors ${
+                            filled
+                              ? 'bg-[#735BC4] dark:bg-[#B9A7F8]'
+                              : 'bg-[#E6E2D8] dark:bg-[#2C2F40]'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <span className="font-mono text-[11px] text-[#5B556B] tabular-nums dark:text-[#B8B3C8]">
+                    {stats.cyclePosition}/{stats.cycleLength}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Denied notification guidance (never repeatedly prompts) */}
-          {notificationStatus === 'denied' && (
-            <div className="mt-5 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-2.5 text-[12.5px] leading-relaxed text-[var(--semantic-danger-text)]">
-              Browser notifications are blocked for this site. To enable them, open site settings
-              in your browser&apos;s address bar, set <strong>Notifications</strong> to{' '}
-              <strong>Allow</strong>, and refresh this page.
-            </div>
-          )}
-
-          {notice && (
-            <div
-              role="status"
-              className="mt-5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] px-4 py-2.5 text-[13px] text-[var(--semantic-success-text)]"
-            >
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                {notice}
-              </span>
-              <button
-                type="button"
-                onClick={() => setNotice(null)}
-                className="text-[12px] font-medium underline-offset-2 hover:underline whitespace-nowrap"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {errorNotice && (
-            <div
-              role="alert"
-              className="mt-5 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-2.5 text-[13px] text-[var(--semantic-danger-text)]"
-            >
-              <span className="inline-flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {errorNotice}
-              </span>
-              <button
-                type="button"
-                onClick={() => setErrorNotice(null)}
-                className="text-[12px] font-medium underline-offset-2 hover:underline whitespace-nowrap"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* Collapsible Timer Settings */}
-          {showSettings && (
-            <div className="mt-6 space-y-4 border-t border-[var(--divider)] pt-5">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div>
-                  <label
-                    htmlFor="pomo-focus-min"
-                    className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
-                  >
-                    Focus (min)
-                  </label>
-                  <input
-                    id="pomo-focus-min"
-                    type="number"
-                    min={1}
-                    max={120}
-                    value={prefs.focusMinutes}
-                    onChange={(e) => updateDuration('focusMinutes', Number(e.target.value))}
-                    className="planner-input font-mono text-[13px] tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pomo-short-min"
-                    className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
-                  >
-                    Short break (min)
-                  </label>
-                  <input
-                    id="pomo-short-min"
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={prefs.shortBreakMinutes}
-                    onChange={(e) => updateDuration('shortBreakMinutes', Number(e.target.value))}
-                    className="planner-input font-mono text-[13px] tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pomo-long-min"
-                    className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
-                  >
-                    Long break (min)
-                  </label>
-                  <input
-                    id="pomo-long-min"
-                    type="number"
-                    min={5}
-                    max={60}
-                    value={prefs.longBreakMinutes}
-                    onChange={(e) => updateDuration('longBreakMinutes', Number(e.target.value))}
-                    className="planner-input font-mono text-[13px] tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="pomo-interval"
-                    className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
-                  >
-                    Long break every
-                  </label>
-                  <input
-                    id="pomo-interval"
-                    type="number"
-                    min={2}
-                    max={12}
-                    value={prefs.longBreakInterval}
-                    onChange={(e) => updateDuration('longBreakInterval', Number(e.target.value))}
-                    className="planner-input font-mono text-[13px] tabular-nums"
-                  />
-                </div>
+          {/* Right: Subject Auto-Log & Compact Today Counter */}
+          <div className="flex flex-col gap-3 border-t border-[#EFECE4] pt-4 lg:min-w-[270px] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 dark:border-[#262939]">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                  Focus sessions today
+                </p>
+                <p className="font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                  {stats.completedTodayDisplay}
+                </p>
               </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)]">
-                  <span>Auto-start breaks</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.autoStartBreak}
-                    onChange={(e) => setPrefs((p) => ({ ...p, autoStartBreak: e.target.checked }))}
-                    className="h-4 w-4 rounded accent-[var(--accent-brand)]"
-                  />
-                </label>
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)]">
-                  <span>Auto-start focus</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.autoStartFocus}
-                    onChange={(e) => setPrefs((p) => ({ ...p, autoStartFocus: e.target.checked }))}
-                    className="h-4 w-4 rounded accent-[var(--accent-brand)]"
-                  />
-                </label>
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--text-primary)]">
-                  <span>Completion sound</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.soundEnabled}
-                    onChange={(e) => setPrefs((p) => ({ ...p, soundEnabled: e.target.checked }))}
-                    className="h-4 w-4 rounded accent-[var(--accent-brand)]"
-                  />
-                </label>
+              <div className="text-right">
+                <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                  Focus time today
+                </p>
+                <p className="font-mono text-[20px] font-semibold text-[#735BC4] tabular-nums dark:text-[#C5B6FA]">
+                  {formatDurationCompact(stats.todayMinutes)}
+                </p>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Quiet Auto-Log & Live Today Footer */}
-        <div className="flex flex-col gap-3 border-t border-[var(--divider)] bg-[var(--bg-subtle)]/25 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <div className="flex flex-1 flex-col gap-1.5 sm:max-w-[360px] sm:flex-row sm:items-center sm:gap-2.5">
-            <label
-              htmlFor="pomodoro-subject"
-              className="shrink-0 text-[12px] font-medium text-[var(--text-muted)]"
-            >
-              Auto-log to
-            </label>
-            <select
-              id="pomodoro-subject"
-              value={activeSubjectId}
-              onChange={(e) => setPrefs((p) => ({ ...p, autoLogSubjectId: e.target.value }))}
-              className="planner-input h-9 py-0 text-[13px]"
-            >
-              <option value="">Do not auto-log (local only)</option>
-              {state.studySubjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.subject}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label
+                htmlFor="pomodoro-subject"
+                className="mb-1 block text-[11.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]"
+              >
+                Auto-log completed focus to
+              </label>
+              <select
+                id="pomodoro-subject"
+                value={activeSubjectId}
+                onChange={(e) => setPrefs((p) => ({ ...p, autoLogSubjectId: e.target.value }))}
+                className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              >
+                <option value="">Do not auto-log (local only)</option>
+                {state.studySubjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.subject}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-
-          <p className="inline-flex items-center gap-2 text-[12.5px] text-[var(--text-muted)]">
-            <Timer className="h-3.5 w-3.5 text-[var(--accent-brand-icon)]" />
-            <span>
-              <strong className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
-                {stats.completedTodayDisplay}
-              </strong>{' '}
-              {stats.completedTodayDisplay === 1 ? 'session' : 'sessions'} today
-            </span>
-            <span className="text-[var(--text-separator)]" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono font-semibold text-[var(--accent-brand-text)] tabular-nums">
-              {formatDurationCompact(stats.todayMinutes)}
-            </span>
-          </p>
         </div>
+
+        {/* Denied notification guidance (never repeatedly prompts) */}
+        {notificationStatus === 'denied' && (
+          <div className="mt-4 rounded-xl border border-[#F2CFD7] bg-[#FCEEF1] px-3.5 py-2.5 text-[12.5px] text-[#8E2B44] dark:border-[#4F2D37] dark:bg-[#331F26] dark:text-[#F4AEBF]">
+            Browser notifications are blocked for this site. To enable them, click the lock or site
+            settings icon in your browser&apos;s address bar, set <strong>Notifications</strong> to{' '}
+            <strong>Allow</strong>, and refresh this page.
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#C7E6D8] bg-[#E3F4EC] px-3.5 py-2.5 text-[13px] text-[#1F6A4E] dark:border-[#2C4A3E] dark:bg-[#1E332C] dark:text-[#9CE0C5]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {notice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="text-[12px] font-medium underline-offset-2 hover:underline whitespace-nowrap"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {errorNotice && (
+          <div
+            role="alert"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#F2CFD7] bg-[#FCEEF1] px-3.5 py-2.5 text-[13px] text-[#9E324D] dark:border-[#4F2D37] dark:bg-[#331F26] dark:text-[#F4AEBF]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {errorNotice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setErrorNotice(null)}
+              className="text-[12px] font-medium underline-offset-2 hover:underline whitespace-nowrap"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {showSettings && (
+          <div className="mt-4 space-y-4 border-t border-[#EFECE4] pt-4 dark:border-[#262939]">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+                  Focus (min)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={prefs.focusMinutes}
+                  onChange={(e) => updateDuration('focusMinutes', Number(e.target.value))}
+                  className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 font-mono text-[13px] text-[#1E1B2E] tabular-nums focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+                  Short break (min)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={prefs.shortBreakMinutes}
+                  onChange={(e) => updateDuration('shortBreakMinutes', Number(e.target.value))}
+                  className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 font-mono text-[13px] text-[#1E1B2E] tabular-nums focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+                  Long break (min)
+                </label>
+                <input
+                  type="number"
+                  min={5}
+                  max={60}
+                  value={prefs.longBreakMinutes}
+                  onChange={(e) => updateDuration('longBreakMinutes', Number(e.target.value))}
+                  className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 font-mono text-[13px] text-[#1E1B2E] tabular-nums focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+                  Long break every
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={12}
+                  value={prefs.longBreakInterval}
+                  onChange={(e) => updateDuration('longBreakInterval', Number(e.target.value))}
+                  className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 font-mono text-[13px] text-[#1E1B2E] tabular-nums focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[12.5px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#F2F0F7]">
+                <span>Auto-start breaks</span>
+                <input
+                  type="checkbox"
+                  checked={prefs.autoStartBreak}
+                  onChange={(e) => setPrefs((p) => ({ ...p, autoStartBreak: e.target.checked }))}
+                  className="h-4 w-4 rounded accent-[#735BC4]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[12.5px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#F2F0F7]">
+                <span>Auto-start focus</span>
+                <input
+                  type="checkbox"
+                  checked={prefs.autoStartFocus}
+                  onChange={(e) => setPrefs((p) => ({ ...p, autoStartFocus: e.target.checked }))}
+                  className="h-4 w-4 rounded accent-[#735BC4]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[12.5px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#181A24] dark:text-[#F2F0F7]">
+                <span>Completion sound</span>
+                <input
+                  type="checkbox"
+                  checked={prefs.soundEnabled}
+                  onChange={(e) => setPrefs((p) => ({ ...p, soundEnabled: e.target.checked }))}
+                  className="h-4 w-4 rounded accent-[#735BC4]"
+                />
+              </label>
+            </div>
+          </div>
+        )}
       </Card>
 
-      {/* Unified hairline-divided focus metrics strip (completed sessions only) */}
-      <section
-        aria-label="Focus statistics"
-        className="planner-card grid grid-cols-2 divide-y divide-[var(--divider)] overflow-hidden p-0 sm:grid-cols-4 sm:divide-x sm:divide-y-0"
-      >
-        <div className="border-r border-[var(--divider)] px-5 py-4 sm:border-r-0 sm:px-6">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Today&apos;s focus</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
-            {stats.todayMinutes} <span className="text-[13px] font-normal text-[var(--text-muted)]">min</span>
+      {/* Study Statistics (completed sessions only — never timer starts or breaks) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="planner-card p-3.5 sm:p-4">
+          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Today&apos;s focus</p>
+          <p className="mt-1 font-mono text-[19px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+            {stats.todayMinutes} min
           </p>
         </div>
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">This week</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--semantic-success-text)] tabular-nums">
+        <div className="planner-card p-3.5 sm:p-4">
+          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">This week</p>
+          <p className="mt-1 font-mono text-[19px] font-semibold text-[#2F8D6A] tabular-nums dark:text-[#8FE0BE]">
             {stats.weekHours.toFixed(1)}h
           </p>
         </div>
-        <div className="border-r border-[var(--divider)] px-5 py-4 sm:border-r-0 sm:px-6">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Completed focus</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--accent-brand-text)] tabular-nums">
+        <div className="planner-card p-3.5 sm:p-4">
+          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Completed focus</p>
+          <p className="mt-1 font-mono text-[19px] font-semibold text-[#735BC4] tabular-nums dark:text-[#C5B6FA]">
             {stats.totalFocusCount}
           </p>
         </div>
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-[12px] font-medium text-[var(--text-muted)]">Avg duration</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
-            {stats.averageFocusMinutes > 0 ? (
-              <>
-                {stats.averageFocusMinutes}{' '}
-                <span className="text-[13px] font-normal text-[var(--text-muted)]">min</span>
-              </>
-            ) : (
-              '—'
-            )}
+        <div className="planner-card p-3.5 sm:p-4">
+          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Pomodoro cycle</p>
+          <p className="mt-1 font-mono text-[19px] font-semibold text-[#3F7FB8] tabular-nums dark:text-[#A9D1F2]">
+            {stats.cyclePosition} / {stats.cycleLength}
           </p>
         </div>
-      </section>
+        <div className="planner-card col-span-2 p-3.5 sm:col-span-1 sm:p-4">
+          <p className="text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">Avg duration</p>
+          <p className="mt-1 font-mono text-[19px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+            {stats.averageFocusMinutes > 0 ? `${stats.averageFocusMinutes} min` : '—'}
+          </p>
+        </div>
+      </div>
 
       {/* Study Session History Card (existing Supabase study_sessions table) */}
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-col gap-3 border-b border-[var(--divider)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-start gap-2.5">
-            <History className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]" />
+      <Card>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-[#735BC4] dark:text-[#B9A7F8]" />
             <div>
-              <h3 className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-                Session history
+              <h3 className="text-[15px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+                Study Session History
               </h3>
-              <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
-                <span className="font-mono tabular-nums">{stats.todayFocusCount}</span> today (
-                <span className="font-mono tabular-nums">{stats.todayMinutes} min</span>)
-                <span className="mx-1.5 text-[var(--text-separator)]" aria-hidden="true">
-                  ·
-                </span>
-                <span className="font-mono tabular-nums">{stats.weekHours.toFixed(1)}h</span> this week (
-                {formatReadableDate(weekRange.start, false)} – {formatReadableDate(weekRange.end, false)})
+              <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                {stats.todayFocusCount} today ({stats.todayMinutes} min) · {stats.weekHours.toFixed(1)}h this week ({formatReadableDate(weekRange.start, false)} – {formatReadableDate(weekRange.end, false)})
               </p>
             </div>
           </div>
@@ -1706,7 +1678,7 @@ export function PomodoroTimer() {
             type="button"
             onClick={() => void loadSessionHistory()}
             disabled={!userId || historyLoading}
-            className="planner-btn planner-btn-secondary h-8.5 self-start px-3 text-[12.5px] disabled:opacity-50 sm:self-auto"
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#E6E2D8] px-3 text-[12px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] disabled:opacity-50 sm:self-auto dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${historyLoading ? 'animate-spin' : ''}`} />
             Refresh
@@ -1714,8 +1686,8 @@ export function PomodoroTimer() {
         </div>
 
         {/* Filter bar */}
-        <div className="flex flex-col gap-2.5 border-b border-[var(--divider)] bg-[var(--bg-subtle)]/20 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="inline-flex w-fit flex-wrap items-center gap-1 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1">
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="inline-flex w-fit flex-wrap items-center gap-1 rounded-xl bg-[#F2F0EA] p-1 dark:bg-[#242736]">
             {(
               [
                 ['all', 'All'],
@@ -1728,10 +1700,10 @@ export function PomodoroTimer() {
                 key={key}
                 type="button"
                 onClick={() => setHistoryFilter(key)}
-                className={`rounded-[8px] px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
                   historyFilter === key
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+                    : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:text-[#F2F0F7]'
                 }`}
               >
                 {label}
@@ -1741,132 +1713,118 @@ export function PomodoroTimer() {
 
           {historyFilter === 'date' && (
             <div className="flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <Calendar className="h-3.5 w-3.5 text-[#7B758A] dark:text-[#8E89A3]" />
               <input
                 type="date"
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
                 aria-label="Filter study sessions by date"
-                className="planner-input h-8.5 w-auto py-0 font-mono text-[12.5px] tabular-nums"
+                className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
               />
             </div>
           )}
         </div>
 
         {historyError && (
-          <div className="px-5 pt-4 sm:px-6">
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--semantic-danger-text)]"
+          <div
+            role="alert"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#F2CFD7] bg-[#FCEEF1] px-3.5 py-2.5 text-[12.5px] text-[#9E324D] dark:border-[#4F2D37] dark:bg-[#331F26] dark:text-[#F4AEBF]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {historyError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadSessionHistory()}
+              className="text-[12px] font-medium underline underline-offset-2 whitespace-nowrap"
             >
-              <span className="inline-flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {historyError}
-              </span>
-              <button
-                type="button"
-                onClick={() => void loadSessionHistory()}
-                className="text-[12px] font-medium underline underline-offset-2 whitespace-nowrap"
-              >
-                Retry
-              </button>
-            </div>
+              Retry
+            </button>
           </div>
         )}
 
-        <div>
+        <div className="mt-4">
           {historyLoading && allDisplaySessions.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
               <Loader2 className="h-4 w-4 animate-spin" />
               Loading study sessions…
             </div>
           ) : filteredHistory.length === 0 ? (
-            <div className="px-6 py-2">
-              <EmptyState
-                compact
-                title={
-                  historyFilter === 'today'
-                    ? 'No completed focus sessions yet today'
-                    : historyFilter === 'date'
-                      ? `No sessions recorded for ${formatReadableDate(filterDate)}`
-                      : historyFilter === 'week'
-                        ? 'No completed sessions yet this week'
-                        : 'No completed study sessions yet'
-                }
-                description={
-                  userId
-                    ? 'Complete a Pomodoro focus session to record it here. Breaks and skipped sessions are never logged as study time.'
-                    : 'Complete a focus session to track it locally, or sign in to sync history with Supabase.'
-                }
-              />
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 py-8 text-center dark:border-[#2C2F40] dark:bg-[#181A24]">
+              <Clock className="h-6 w-6 text-[#A39CB5] dark:text-[#66627A]" />
+              <p className="mt-2 text-[13.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                {historyFilter === 'today'
+                  ? 'No completed focus sessions yet today'
+                  : historyFilter === 'date'
+                    ? `No sessions recorded for ${formatReadableDate(filterDate)}`
+                    : historyFilter === 'week'
+                      ? 'No completed sessions yet this week'
+                      : 'No completed study sessions yet'}
+              </p>
+              <p className="mt-1 max-w-[380px] text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                {userId
+                  ? 'Complete a Pomodoro focus session to record it here. Breaks and skipped sessions are never logged as study time.'
+                  : 'Complete a focus session to track it locally, or sign in to sync history with Supabase.'}
+              </p>
             </div>
           ) : (
             <>
-              {/* Desktop / Tablet clean hairline table */}
+              {/* Desktop / Tablet table */}
               <div className="hidden overflow-x-auto sm:block">
-                <table className="w-full text-left text-[13.5px]">
+                <table className="w-full text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-[var(--divider)] text-[11.5px] font-medium text-[var(--text-muted)]">
-                      <th className="py-2.5 pl-6 pr-3">Subject</th>
-                      <th className="py-2.5 pr-3">Date</th>
-                      <th className="py-2.5 pr-3">Duration</th>
-                      <th className="py-2.5 pr-3">Type</th>
-                      <th className="py-2.5 pr-6 text-right">Status</th>
+                    <tr className="border-b border-[#EFECE4] text-[11.5px] font-medium text-[#7B758A] dark:border-[#262939] dark:text-[#8E89A3]">
+                      <th className="pb-2.5 pr-3">Subject</th>
+                      <th className="pb-2.5 pr-3">Date</th>
+                      <th className="pb-2.5 pr-3">Duration</th>
+                      <th className="pb-2.5 pr-3">Type</th>
+                      <th className="pb-2.5 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--divider)]">
+                  <tbody className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
                     {filteredHistory.slice(0, 30).map((item) => (
-                      <tr
-                        key={item.id}
-                        className="text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]/25"
-                      >
-                        <td className="py-3 pl-6 pr-3 font-medium">
+                      <tr key={item.id} className="text-[#1E1B2E] dark:text-[#F2F0F7]">
+                        <td className="py-2.5 pr-3 font-medium">
                           {item.subjectName}
                           {item.source === 'local' && (
-                            <span className="ml-2 text-[11px] font-normal text-[var(--text-muted)]">
-                              · Local
+                            <span className="ml-2 rounded-md bg-[#F2F0EA] px-1.5 py-0.5 text-[10.5px] font-normal text-[#7B758A] dark:bg-[#242736] dark:text-[#8E89A3]">
+                              Local
                             </span>
                           )}
                         </td>
-                        <td className="py-3 pr-3 font-mono text-[12.5px] text-[var(--text-secondary)] tabular-nums">
+                        <td className="py-2.5 pr-3 font-mono text-[12px] text-[#5B556B] tabular-nums dark:text-[#B8B3C8]">
                           {item.sessionDate === todayISO
                             ? 'Today'
                             : formatReadableDate(item.sessionDate)}
                         </td>
-                        <td className="py-3 pr-3 font-mono text-[12.5px] text-[var(--text-primary)] tabular-nums">
+                        <td className="py-2.5 pr-3 font-mono text-[12.5px] tabular-nums">
                           {item.durationMinutes} min
                         </td>
-                        <td className="py-3 pr-3 text-[12.5px]">
+                        <td className="py-2.5 pr-3">
                           <span
-                            className={`inline-flex items-center gap-1.5 font-medium ${
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
                               item.sessionType === 'Focus'
-                                ? 'text-[var(--accent-brand-text)]'
-                                : 'text-[var(--semantic-info-text)]'
+                                ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
+                                : 'bg-[#E5F1FA] text-[#285B89] dark:bg-[#1E2E3F] dark:text-[#A9D1F2]'
                             }`}
                           >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                item.sessionType === 'Focus'
-                                  ? 'bg-[var(--accent-brand)]'
-                                  : 'bg-[var(--semantic-info)]'
-                              }`}
-                            />
                             {item.sessionType}
                           </span>
                         </td>
-                        <td className="py-3 pr-6 text-right text-[12.5px]">
+                        <td className="py-2.5 text-right">
                           {item.syncPending && item.raw ? (
                             <button
                               type="button"
                               onClick={() => void handleRetrySync(item.raw!)}
                               disabled={retryingId === item.id}
-                              className="font-medium text-[var(--semantic-danger-text)] underline underline-offset-2 disabled:opacity-60"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#FCEEF1] px-2 py-0.5 text-[11px] font-medium text-[#9E324D] hover:underline disabled:opacity-60 dark:bg-[#331F26] dark:text-[#F4AEBF]"
                             >
                               {retryingId === item.id ? 'Syncing…' : 'Retry sync'}
                             </button>
                           ) : (
-                            <span className="inline-flex items-center gap-1 font-medium text-[var(--semantic-success-text)]">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F4EC] px-2 py-0.5 text-[11px] font-medium text-[#1F6A4E] dark:bg-[#1E332C] dark:text-[#9CE0C5]">
+                              <CheckCircle2 className="h-3 w-3" />
                               Completed
                             </span>
                           )}
@@ -1878,57 +1836,51 @@ export function PomodoroTimer() {
               </div>
 
               {/* Mobile stacked list (zero horizontal overflow) */}
-              <div className="divide-y divide-[var(--divider)] sm:hidden">
+              <div className="space-y-2.5 sm:hidden">
                 {filteredHistory.slice(0, 30).map((item) => (
-                  <div key={item.id} className="px-5 py-3.5">
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] p-3 dark:border-[#262939] dark:bg-[#181A24]"
+                  >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-[13.5px] font-medium text-[var(--text-primary)]">
+                      <p className="text-[13px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {item.subjectName}
-                        {item.source === 'local' && (
-                          <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">
-                            · Local
-                          </span>
-                        )}
                       </p>
-                      <span className="font-mono text-[13px] font-semibold text-[var(--text-primary)] tabular-nums">
+                      <span className="font-mono text-[12.5px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
                         {item.durationMinutes}m
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-muted)]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="font-mono tabular-nums">
-                          {item.sessionDate === todayISO
-                            ? 'Today'
-                            : formatReadableDate(item.sessionDate)}
-                        </span>
-                        <span className="text-[var(--text-separator)]" aria-hidden="true">
-                          ·
-                        </span>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono text-[#7B758A] dark:text-[#8E89A3]">
+                        {item.sessionDate === todayISO
+                          ? 'Today'
+                          : formatReadableDate(item.sessionDate)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <span
-                          className={
+                          className={`rounded-full px-2 py-0.5 font-medium ${
                             item.sessionType === 'Focus'
-                              ? 'text-[var(--accent-brand-text)]'
-                              : 'text-[var(--semantic-info-text)]'
-                          }
+                              ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
+                              : 'bg-[#E5F1FA] text-[#285B89] dark:bg-[#1E2E3F] dark:text-[#A9D1F2]'
+                          }`}
                         >
                           {item.sessionType}
                         </span>
-                      </span>
-                      {item.syncPending && item.raw ? (
-                        <button
-                          type="button"
-                          onClick={() => void handleRetrySync(item.raw!)}
-                          disabled={retryingId === item.id}
-                          className="font-medium text-[var(--semantic-danger-text)] underline underline-offset-2"
-                        >
-                          {retryingId === item.id ? 'Syncing…' : 'Retry sync'}
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 font-medium text-[var(--semantic-success-text)]">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Completed
-                        </span>
-                      )}
+                        {item.syncPending && item.raw ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleRetrySync(item.raw!)}
+                            disabled={retryingId === item.id}
+                            className="rounded-full bg-[#FCEEF1] px-2 py-0.5 font-medium text-[#9E324D] dark:bg-[#331F26] dark:text-[#F4AEBF]"
+                          >
+                            {retryingId === item.id ? 'Syncing…' : 'Retry'}
+                          </button>
+                        ) : (
+                          <span className="rounded-full bg-[#E3F4EC] px-2 py-0.5 font-medium text-[#1F6A4E] dark:bg-[#1E332C] dark:text-[#9CE0C5]">
+                            Completed
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

@@ -48,10 +48,8 @@ import {
   CHART_COLORS,
   DataNote,
   ExportActionButton,
-  KpiStrip,
+  KpiCard,
   LinearProgressBar,
-  SegmentedToggle,
-  TabSectionHeader,
   formatShortAxisDate,
   formatShortMonth,
   getTooltipStyle,
@@ -107,56 +105,63 @@ export function AnalyticsProductivityTab({
 
   return (
     <div className="space-y-6">
-      <TabSectionHeader
-        title="Productivity"
-        description={`Task completion volume, trends, and strongest days in ${range.label.toLowerCase()}.`}
-        actions={
-          <ExportActionButton
-            label="Export tasks CSV"
-            onClick={() => onExport('Tasks', exportTasksCsv(state.tasks, range, todayISO))}
-          />
-        }
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Productivity
+          </h2>
+          <p className="text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+            Task completion volume, trends, and strongest days in {range.label.toLowerCase()}.
+          </p>
+        </div>
+        <ExportActionButton
+          label="Export tasks CSV"
+          onClick={() => onExport('Tasks', exportTasksCsv(state.tasks, range, todayISO))}
+        />
+      </div>
 
-      <KpiStrip
-        items={[
-          {
-            label: 'Completion rate',
-            value: `${Math.round(productivity.completionRate)}%`,
-            subtext: `${productivity.completedTasks} of ${productivity.totalTasks} tasks`,
-            icon: CheckCircle2,
-            tone: 'mint',
-          },
-          {
-            label: 'Pending tasks',
-            value: productivity.pendingTasks,
-            subtext:
-              productivity.overdueTasks > 0
-                ? `${productivity.overdueTasks} overdue`
-                : 'None overdue',
-            icon: AlertCircle,
-            tone: productivity.overdueTasks > 0 ? 'pink' : 'sky',
-          },
-          {
-            label: 'Avg daily completed',
-            value: productivity.averageDailyCompletion.toFixed(1),
-            subtext: `Over ${productivity.activeRangeDays} day${productivity.activeRangeDays === 1 ? '' : 's'}`,
-            icon: TrendingUp,
-            tone: 'lavender',
-          },
-          {
-            label: 'Most productive day',
-            value: productivity.mostProductiveWeekday
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="Completion rate"
+          value={`${Math.round(productivity.completionRate)}%`}
+          subtext={`${productivity.completedTasks} of ${productivity.totalTasks} tasks`}
+          icon={CheckCircle2}
+          tone="mint"
+        />
+        <KpiCard
+          label="Pending tasks"
+          value={productivity.pendingTasks}
+          subtext={
+            productivity.overdueTasks > 0
+              ? `${productivity.overdueTasks} overdue`
+              : 'None overdue'
+          }
+          icon={AlertCircle}
+          tone={productivity.overdueTasks > 0 ? 'pink' : 'sky'}
+        />
+        <KpiCard
+          label="Avg daily completed"
+          value={productivity.averageDailyCompletion.toFixed(1)}
+          subtext={`Over ${productivity.activeRangeDays} day${productivity.activeRangeDays === 1 ? '' : 's'}`}
+          icon={TrendingUp}
+          tone="lavender"
+        />
+        <KpiCard
+          label="Most productive day"
+          value={
+            productivity.mostProductiveWeekday
               ? productivity.mostProductiveWeekday.weekday.slice(0, 3)
-              : '—',
-            subtext: productivity.mostProductiveWeekday
+              : '—'
+          }
+          subtext={
+            productivity.mostProductiveWeekday
               ? `${productivity.mostProductiveWeekday.completed} completed`
-              : 'No completions yet',
-            icon: CalendarDays,
-            tone: 'honey',
-          },
-        ]}
-      />
+              : 'No completions yet'
+          }
+          icon={CalendarDays}
+          tone="honey"
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-8">
@@ -164,25 +169,29 @@ export function AnalyticsProductivityTab({
             title={trendGranularity === 'daily' ? 'Daily task completion' : 'Weekly task completion'}
             subtitle="Completed vs pending tasks by reference date"
             action={
-              <SegmentedToggle
-                ariaLabel="Task trend granularity"
-                value={trendGranularity}
-                onChange={setTrendGranularity}
-                options={[
-                  { value: 'daily', label: 'Daily' },
-                  { value: 'weekly', label: 'Weekly' },
-                ]}
-              />
+              <div className="flex rounded-xl bg-[#F2F0EA] p-0.5 dark:bg-[#242736]">
+                {(['daily', 'weekly'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setTrendGranularity(g)}
+                    className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium capitalize transition-colors ${
+                      trendGranularity === g
+                        ? 'bg-white text-[#1E1B2E] shadow-2xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+                        : 'text-[#7B758A] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:text-[#F2F0F7]'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             }
           />
           {!hasTrendData ? (
-            <div className="flex h-[260px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No tasks in this date range"
-                description="Add or complete tasks, or expand the date filter to view completion trends."
-              />
-            </div>
+            <EmptyState
+              title="No tasks in this date range"
+              description="Add or complete tasks, or expand the date filter to view completion trends."
+            />
           ) : (
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -240,9 +249,7 @@ export function AnalyticsProductivityTab({
         <Card className="lg:col-span-4">
           <CardHeader title="Completed vs pending" subtitle="Task status distribution" />
           {statusDonutData.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center">
-              <EmptyState compact title="No tasks recorded" description="No tasks match the selected range." />
-            </div>
+            <EmptyState title="No tasks recorded" description="No tasks match the selected range." />
           ) : (
             <div className="flex flex-col items-center">
               <div className="h-[200px] w-full">
@@ -266,10 +273,10 @@ export function AnalyticsProductivityTab({
               </div>
               <div className="mt-2 flex flex-wrap justify-center gap-3 text-[12px]">
                 {statusDonutData.map((entry) => (
-                  <span key={entry.name} className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                  <span key={entry.name} className="inline-flex items-center gap-1.5 text-[#5B556B] dark:text-[#B8B3C8]">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
                     {entry.name}:{' '}
-                    <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                    <span className="font-mono font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
                       {entry.value}
                     </span>
                   </span>
@@ -287,13 +294,10 @@ export function AnalyticsProductivityTab({
             subtitle="Completed tasks grouped by day of week"
           />
           {productivity.completedTasks === 0 ? (
-            <div className="flex h-[240px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No completed tasks yet"
-                description="Complete tasks in this range to uncover your strongest weekdays."
-              />
-            </div>
+            <EmptyState
+              title="No completed tasks yet"
+              description="Complete tasks in this range to uncover your strongest weekdays."
+            />
           ) : (
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -339,19 +343,22 @@ export function AnalyticsProductivityTab({
           <CardHeader title="By priority & category" subtitle="Completion progress across buckets" />
           {productivity.totalTasks === 0 ? (
             <EmptyState
-              compact
               title="No task breakdown available"
               description="Create tasks to compare High, Medium, Low priorities and categories."
             />
           ) : (
             <div className="space-y-5">
               <div className="space-y-2.5">
-                <p className="text-[12px] font-medium text-[var(--text-muted)]">Priority</p>
+                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#7B758A] dark:text-[#8E89A3]">
+                  Priority
+                </p>
                 {productivity.byPriority.map((bucket) => (
                   <div key={bucket.key}>
                     <div className="mb-1 flex items-center justify-between text-[12.5px]">
-                      <span className="font-medium text-[var(--text-primary)]">{bucket.key}</span>
-                      <span className="font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
+                      <span className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                        {bucket.key}
+                      </span>
+                      <span className="font-mono text-[12px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
                         {bucket.completed}/{bucket.total} ({Math.round(bucket.completionRate)}%)
                       </span>
                     </div>
@@ -368,15 +375,17 @@ export function AnalyticsProductivityTab({
                   </div>
                 ))}
               </div>
-              <div className="space-y-2.5 border-t border-[var(--divider)] pt-4">
-                <p className="text-[12px] font-medium text-[var(--text-muted)]">Top categories</p>
+              <div className="space-y-2.5 border-t border-[#EFECE4] pt-4 dark:border-[#262939]">
+                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#7B758A] dark:text-[#8E89A3]">
+                  Top categories
+                </p>
                 {productivity.byCategory.slice(0, 5).map((bucket, idx) => (
                   <div key={bucket.key}>
                     <div className="mb-1 flex items-center justify-between text-[12.5px]">
-                      <span className="truncate font-medium text-[var(--text-primary)]">
+                      <span className="truncate font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {bucket.key}
                       </span>
-                      <span className="shrink-0 font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
+                      <span className="shrink-0 font-mono text-[12px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
                         {bucket.completed}/{bucket.total} ({Math.round(bucket.completionRate)}%)
                       </span>
                     </div>
@@ -446,53 +455,55 @@ export function AnalyticsStudyTab({
 
   return (
     <div className="space-y-6">
-      <TabSectionHeader
-        title="Study & Focus"
-        description={`Focus sessions and subject-wise hours in ${range.label.toLowerCase()}.`}
-        actions={
-          <ExportActionButton
-            label="Export study CSV"
-            onClick={() =>
-              onExport('Study sessions', exportStudySessionsCsv(studySessions, state.studySubjects, range))
-            }
-          />
-        }
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Study & Focus
+          </h2>
+          <p className="text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+            Focus sessions and subject-wise hours in {range.label.toLowerCase()}.
+          </p>
+        </div>
+        <ExportActionButton
+          label="Export study CSV"
+          onClick={() =>
+            onExport('Study sessions', exportStudySessionsCsv(studySessions, state.studySubjects, range))
+          }
+        />
+      </div>
 
       <DataNote text={study.dataNote} />
 
-      <KpiStrip
-        items={[
-          {
-            label: 'Total study hours',
-            value: `${study.totalFocusHours.toFixed(1)}h`,
-            subtext: `${study.totalFocusMinutes} focus minutes`,
-            icon: Clock,
-            tone: 'lavender',
-          },
-          {
-            label: 'Focus sessions',
-            value: study.totalSessions,
-            subtext: `${study.focusSessionCount} Pomodoro · ${study.studyLogCount} manual`,
-            icon: Timer,
-            tone: 'sky',
-          },
-          {
-            label: 'Avg session length',
-            value: `${Math.round(study.averageSessionMinutes)}m`,
-            subtext: study.totalSessions > 0 ? 'Per logged session' : 'No sessions yet',
-            icon: ListChecks,
-            tone: 'mint',
-          },
-          {
-            label: 'Study consistency',
-            value: `${Math.round(study.consistencyRate)}%`,
-            subtext: `${study.activeDays}/${study.rangeDays} active day${study.rangeDays === 1 ? '' : 's'}`,
-            icon: TrendingUp,
-            tone: 'honey',
-          },
-        ]}
-      />
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="Total study hours"
+          value={`${study.totalFocusHours.toFixed(1)}h`}
+          subtext={`${study.totalFocusMinutes} focus minutes`}
+          icon={Clock}
+          tone="lavender"
+        />
+        <KpiCard
+          label="Focus sessions"
+          value={study.totalSessions}
+          subtext={`${study.focusSessionCount} Pomodoro · ${study.studyLogCount} manual`}
+          icon={Timer}
+          tone="sky"
+        />
+        <KpiCard
+          label="Avg session length"
+          value={`${Math.round(study.averageSessionMinutes)}m`}
+          subtext={study.totalSessions > 0 ? 'Per logged session' : 'No sessions yet'}
+          icon={ListChecks}
+          tone="mint"
+        />
+        <KpiCard
+          label="Study consistency"
+          value={`${Math.round(study.consistencyRate)}%`}
+          subtext={`${study.activeDays}/${study.rangeDays} active day${study.rangeDays === 1 ? '' : 's'}`}
+          icon={TrendingUp}
+          tone="honey"
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
@@ -500,25 +511,29 @@ export function AnalyticsStudyTab({
             title={trendGranularity === 'daily' ? 'Daily study activity' : 'Weekly study activity'}
             subtitle="Hours logged from focus sessions and study logs"
             action={
-              <SegmentedToggle
-                ariaLabel="Study trend granularity"
-                value={trendGranularity}
-                onChange={setTrendGranularity}
-                options={[
-                  { value: 'daily', label: 'Daily' },
-                  { value: 'weekly', label: 'Weekly' },
-                ]}
-              />
+              <div className="flex rounded-xl bg-[#F2F0EA] p-0.5 dark:bg-[#242736]">
+                {(['daily', 'weekly'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setTrendGranularity(g)}
+                    className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium capitalize transition-colors ${
+                      trendGranularity === g
+                        ? 'bg-white text-[#1E1B2E] shadow-2xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+                        : 'text-[#7B758A] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:text-[#F2F0F7]'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             }
           />
           {!hasTrendData ? (
-            <div className="flex h-[260px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No study sessions in this range"
-                description="Complete a Pomodoro focus block or log study hours in the Study Planner."
-              />
-            </div>
+            <EmptyState
+              title="No study sessions in this range"
+              description="Complete a Pomodoro focus block or log study hours in the Study Planner."
+            />
           ) : (
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -556,7 +571,7 @@ export function AnalyticsStudyTab({
                     name="Study hours"
                     stroke={CHART_COLORS.sky}
                     fill={CHART_COLORS.sky}
-                    fillOpacity={0.18}
+                    fillOpacity={0.2}
                     strokeWidth={2.3}
                   />
                 </AreaChart>
@@ -568,13 +583,10 @@ export function AnalyticsStudyTab({
         <Card className="lg:col-span-5">
           <CardHeader title="Subject-wise time" subtitle="Share of focus time by subject" />
           {study.subjectDistribution.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No subject session breakdown"
-                description="Link study sessions to a subject to see how your focus time is distributed."
-              />
-            </div>
+            <EmptyState
+              title="No subject session breakdown"
+              description="Link study sessions to a subject to see how your focus time is distributed."
+            />
           ) : (
             <div className="space-y-4">
               <div className="h-[180px] w-full">
@@ -610,11 +622,11 @@ export function AnalyticsStudyTab({
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: ANALYTICS_PALETTE[idx % ANALYTICS_PALETTE.length] }}
                       />
-                      <span className="truncate font-medium text-[var(--text-primary)]">
+                      <span className="truncate font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {item.subject}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
+                    <span className="shrink-0 font-mono text-[12px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
                       {item.hours.toFixed(1)}h · {Math.round(item.sharePercent)}%
                     </span>
                   </li>
@@ -625,7 +637,7 @@ export function AnalyticsStudyTab({
         </Card>
       </div>
 
-      {/* Subject Logged vs Target */}
+      {/* Subject Logged vs Target (Preserves Original Statistics BarChart!) */}
       <Card>
         <CardHeader
           title="Study hours by subject (logged vs target)"
@@ -633,7 +645,6 @@ export function AnalyticsStudyTab({
         />
         {study.subjectTargets.length === 0 ? (
           <EmptyState
-            compact
             title="No study subjects yet"
             description="Add subjects in the Study Planner to compare logged hours against targets."
           />
@@ -691,7 +702,6 @@ export function AnalyticsStudyTab({
         />
         {rangedSessions.length === 0 ? (
           <EmptyState
-            compact
             title="No focus sessions recorded in this range"
             description="Completed Pomodoro focus blocks and manual study hour entries appear here automatically."
           />
@@ -699,7 +709,7 @@ export function AnalyticsStudyTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[var(--divider)] text-[12px] font-medium text-[var(--text-muted)]">
+                <tr className="border-b border-[#EFECE4] text-[11.5px] font-semibold uppercase tracking-wide text-[#7B758A] dark:border-[#262939] dark:text-[#8E89A3]">
                   <th className="pb-2.5 pr-4">Date</th>
                   <th className="pb-2.5 pr-4">Subject</th>
                   <th className="pb-2.5 pr-4">Type</th>
@@ -707,30 +717,30 @@ export function AnalyticsStudyTab({
                   <th className="pb-2.5">Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--divider)]">
+              <tbody className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
                 {rangedSessions.slice(0, 25).map((s) => (
-                  <tr key={s.id} className="transition-colors hover:bg-[var(--bg-subtle)]/50">
-                    <td className="py-2.5 pr-4 font-mono text-[12px] text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+                  <tr key={s.id}>
+                    <td className="py-2.5 pr-4 font-mono text-[12px] text-[#5B556B] tabular-nums whitespace-nowrap dark:text-[#B8B3C8]">
                       {formatReadableDate(s.sessionDate, false)}
                     </td>
-                    <td className="py-2.5 pr-4 font-medium text-[var(--text-primary)]">
+                    <td className="py-2.5 pr-4 font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
                       {subjectNameById.get(s.subjectId) ?? 'Archived Subject'}
                     </td>
                     <td className="py-2.5 pr-4">
                       <span
-                        className={`text-[12.5px] font-medium ${
+                        className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-medium ${
                           s.sessionType === 'Focus'
-                            ? 'text-[var(--accent-brand-text)]'
-                            : 'text-[var(--semantic-info-text)]'
+                            ? 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
+                            : 'bg-[#E5F1FA] text-[#2F6A9E] dark:bg-[#1E2E3F] dark:text-[#98C8F2]'
                         }`}
                       >
                         {s.sessionType}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-4 text-right font-mono text-[12.5px] text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 pr-4 text-right font-mono text-[12.5px] text-[#1E1B2E] tabular-nums whitespace-nowrap dark:text-[#F2F0F7]">
                       {formatDurationCompact(s.durationMinutes)}
                     </td>
-                    <td className="max-w-[240px] truncate py-2.5 text-[12.5px] text-[var(--text-muted)]">
+                    <td className="max-w-[240px] truncate py-2.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                       {s.notes || '—'}
                     </td>
                   </tr>
@@ -798,55 +808,57 @@ export function AnalyticsHabitsGoalsTab({
 
   return (
     <div className="space-y-6">
-      <TabSectionHeader
-        title="Habits & Goals"
-        description={`Consistency trends, streaks, and milestone progress in ${range.label.toLowerCase()}.`}
-        actions={
-          <>
-            <ExportActionButton
-              label="Export habits CSV"
-              onClick={() => onExport('Habits', exportHabitsCsv(state.habits, range, todayISO))}
-            />
-            <ExportActionButton
-              label="Export goals CSV"
-              onClick={() => onExport('Goals', exportGoalsCsv(state.goals, todayISO))}
-            />
-          </>
-        }
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Habits & Goals
+          </h2>
+          <p className="text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+            Consistency trends, streaks, and milestone progress in {range.label.toLowerCase()}.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportActionButton
+            label="Export habits CSV"
+            onClick={() => onExport('Habits', exportHabitsCsv(state.habits, range, todayISO))}
+          />
+          <ExportActionButton
+            label="Export goals CSV"
+            onClick={() => onExport('Goals', exportGoalsCsv(state.goals, todayISO))}
+          />
+        </div>
+      </div>
 
-      <KpiStrip
-        items={[
-          {
-            label: 'Habit consistency',
-            value: `${Math.round(habits.overallConsistencyRate)}%`,
-            subtext: `${habits.totalCompletionsInRange} check-ins`,
-            icon: Flame,
-            tone: 'mint',
-          },
-          {
-            label: 'Best current streak',
-            value: `${bestCurrentStreak}d`,
-            subtext: habits.totalHabits > 0 ? `${habits.totalHabits} active habits` : 'No habits yet',
-            icon: TrendingUp,
-            tone: 'lavender',
-          },
-          {
-            label: 'Longest recorded streak',
-            value: `${longestEverStreak}d`,
-            subtext: 'From saved habit dates',
-            icon: Trophy,
-            tone: 'honey',
-          },
-          {
-            label: 'Goal progress',
-            value: `${Math.round(goals.averageProgress)}%`,
-            subtext: `${goals.completedGoals} done · ${goals.activeGoals} active`,
-            icon: Target,
-            tone: 'sky',
-          },
-        ]}
-      />
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="Habit consistency"
+          value={`${Math.round(habits.overallConsistencyRate)}%`}
+          subtext={`${habits.totalCompletionsInRange} check-ins`}
+          icon={Flame}
+          tone="mint"
+        />
+        <KpiCard
+          label="Best current streak"
+          value={`${bestCurrentStreak}d`}
+          subtext={habits.totalHabits > 0 ? `${habits.totalHabits} active habits` : 'No habits yet'}
+          icon={TrendingUp}
+          tone="lavender"
+        />
+        <KpiCard
+          label="Longest recorded streak"
+          value={`${longestEverStreak}d`}
+          subtext="From saved habit dates"
+          icon={Trophy}
+          tone="honey"
+        />
+        <KpiCard
+          label="Goal progress"
+          value={`${Math.round(goals.averageProgress)}%`}
+          subtext={`${goals.completedGoals} done · ${goals.activeGoals} active`}
+          icon={Target}
+          tone="sky"
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
@@ -858,25 +870,29 @@ export function AnalyticsHabitsGoalsTab({
             }
             subtitle="Percentage of target habits completed"
             action={
-              <SegmentedToggle
-                ariaLabel="Habit consistency granularity"
-                value={habitGranularity}
-                onChange={setHabitGranularity}
-                options={[
-                  { value: 'daily', label: 'Daily' },
-                  { value: 'monthly', label: 'Monthly' },
-                ]}
-              />
+              <div className="flex rounded-xl bg-[#F2F0EA] p-0.5 dark:bg-[#242736]">
+                {(['daily', 'monthly'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setHabitGranularity(g)}
+                    className={`rounded-lg px-2.5 py-1 text-[11.5px] font-medium capitalize transition-colors ${
+                      habitGranularity === g
+                        ? 'bg-white text-[#1E1B2E] shadow-2xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+                        : 'text-[#7B758A] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:text-[#F2F0F7]'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             }
           />
           {habits.totalHabits === 0 || habitTrendData.length === 0 ? (
-            <div className="flex h-[260px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No habit history in this range"
-                description="Track daily check-ins in the Habit Tracker to view daily and monthly trends."
-              />
-            </div>
+            <EmptyState
+              title="No habit history in this range"
+              description="Track daily check-ins in the Habit Tracker to view daily and monthly trends."
+            />
           ) : (
             <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -930,13 +946,10 @@ export function AnalyticsHabitsGoalsTab({
         <Card className="lg:col-span-5">
           <CardHeader title="Active vs completed goals" subtitle="Current goal status snapshot" />
           {goalStatusData.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center">
-              <EmptyState
-                compact
-                title="No 2027 goals yet"
-                description="Add goals in the Goals workspace to track completion progress here."
-              />
-            </div>
+            <EmptyState
+              title="No 2027 goals yet"
+              description="Add goals in the Goals workspace to track completion progress here."
+            />
           ) : (
             <div className="flex flex-col items-center">
               <div className="h-[195px] w-full">
@@ -960,10 +973,10 @@ export function AnalyticsHabitsGoalsTab({
               </div>
               <div className="mt-2 flex flex-wrap justify-center gap-3 text-[12px]">
                 {goalStatusData.map((entry) => (
-                  <span key={entry.name} className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                  <span key={entry.name} className="inline-flex items-center gap-1.5 text-[#5B556B] dark:text-[#B8B3C8]">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
                     {entry.name}:{' '}
-                    <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                    <span className="font-mono font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
                       {entry.value}
                     </span>
                   </span>
@@ -982,7 +995,6 @@ export function AnalyticsHabitsGoalsTab({
         />
         {habits.perHabit.length === 0 ? (
           <EmptyState
-            compact
             title="No habits tracked yet"
             description="Create a habit in the Habit Tracker to compare streaks and completion rates."
           />
@@ -990,7 +1002,7 @@ export function AnalyticsHabitsGoalsTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[580px] text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[var(--divider)] text-[12px] font-medium text-[var(--text-muted)]">
+                <tr className="border-b border-[#EFECE4] text-[11.5px] font-semibold uppercase tracking-wide text-[#7B758A] dark:border-[#262939] dark:text-[#8E89A3]">
                   <th className="pb-2.5 pr-4">Habit</th>
                   <th className="pb-2.5 pr-4">Category</th>
                   <th className="pb-2.5 pr-4 text-right">In range</th>
@@ -999,21 +1011,27 @@ export function AnalyticsHabitsGoalsTab({
                   <th className="pb-2.5 text-right">Longest streak</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--divider)]">
+              <tbody className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
                 {habits.perHabit.map((h) => (
-                  <tr key={h.habitId} className="transition-colors hover:bg-[var(--bg-subtle)]/50">
-                    <td className="py-2.5 pr-4 font-medium text-[var(--text-primary)]">{h.title}</td>
-                    <td className="py-2.5 pr-4 text-[var(--text-muted)]">{h.category}</td>
-                    <td className="py-2.5 pr-4 text-right font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
+                  <tr key={h.habitId}>
+                    <td className="py-2.5 pr-4 font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                      {h.title}
+                    </td>
+                    <td className="py-2.5 pr-4 text-[#7B758A] dark:text-[#8E89A3]">
+                      {h.category}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono text-[12px] text-[#5B556B] tabular-nums dark:text-[#B8B3C8]">
                       {h.completedInRange}/{Math.round(h.expectedInRange)}
                     </td>
-                    <td className="py-2.5 pr-4 text-right font-mono text-[12.5px] font-semibold text-[var(--text-primary)] tabular-nums">
-                      {Math.round(h.consistencyRate)}%
+                    <td className="py-2.5 pr-4 text-right">
+                      <span className="font-mono text-[12.5px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                        {Math.round(h.consistencyRate)}%
+                      </span>
                     </td>
-                    <td className="py-2.5 pr-4 text-right font-mono text-[12.5px] text-[var(--semantic-success-text)] tabular-nums">
+                    <td className="py-2.5 pr-4 text-right font-mono text-[12.5px] text-[#257355] tabular-nums dark:text-[#8FE0BE]">
                       {h.currentStreak}d
                     </td>
-                    <td className="py-2.5 text-right font-mono text-[12.5px] text-[var(--accent-brand-text)] tabular-nums">
+                    <td className="py-2.5 text-right font-mono text-[12.5px] text-[#5A42A8] tabular-nums dark:text-[#CFC3FA]">
                       {h.longestStreak}d
                     </td>
                   </tr>
@@ -1024,35 +1042,37 @@ export function AnalyticsHabitsGoalsTab({
         )}
       </Card>
 
-      {/* Goals Progress (hairline grid, zero nested boxes) */}
+      {/* Goals Progress */}
       <Card>
         <CardHeader title="Goal completion progress" subtitle="Current progress across all 2027 goals" />
         {state.goals.length === 0 ? (
           <EmptyState
-            compact
             title="No goals added yet"
             description="Create milestones in the Goals workspace to track percentage progress here."
           />
         ) : (
           <div className="space-y-4">
             <DataNote text={goals.dataNote} />
-            <div className="grid grid-cols-1 divide-y divide-[var(--divider)] md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {state.goals.map((g, idx) => (
-                <div key={g.id} className="py-3.5 md:border-b md:border-[var(--divider)]">
+                <div
+                  key={g.id}
+                  className="rounded-2xl border border-[#ECE8DF] bg-[#FAF9F6] p-4 dark:border-[#2C2F40] dark:bg-[#171923]"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
+                      <p className="truncate text-[14px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
                         {g.title}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
                         {g.category} · Target {formatReadableDate(g.targetDate, true)}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-[13px] font-semibold text-[var(--text-primary)] tabular-nums">
+                    <span className="shrink-0 font-mono text-[13px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
                       {Math.round(g.progress)}%
                     </span>
                   </div>
-                  <div className="mt-2.5">
+                  <div className="mt-3">
                     <LinearProgressBar
                       percent={g.progress}
                       color={

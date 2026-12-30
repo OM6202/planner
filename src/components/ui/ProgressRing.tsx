@@ -2,8 +2,8 @@ export function ProgressRing({
   percentage,
   size = 112,
   strokeWidth = 10,
-  trackColor = 'var(--border-subtle)',
-  accentColor = 'var(--accent-brand)',
+  trackColor = 'currentColor',
+  accentColor = '#735BC4',
   label,
 }: {
   percentage: number;
@@ -28,6 +28,7 @@ export function ProgressRing({
           fill="none"
           stroke={trackColor}
           strokeWidth={strokeWidth}
+          className="text-[#EDE9DF] dark:text-[#2A2D3E]"
         />
         <circle
           cx={size / 2}
@@ -39,15 +40,15 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          style={{ transition: 'stroke-dashoffset 450ms var(--ease-out-quint)' }}
+          style={{ transition: 'stroke-dashoffset 450ms cubic-bezier(0.16, 1, 0.3, 1)' }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
+        <span className="font-mono text-[22px] font-semibold leading-none tracking-tight text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
           {clamped}%
         </span>
         {label && (
-          <span className="mt-1 text-[11px] font-medium text-[var(--text-muted)]">
+          <span className="mt-1 text-[11px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
             {label}
           </span>
         )}

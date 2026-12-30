@@ -1,23 +1,12 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, Check, Clock, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 import type { Priority, TaskItem } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
 import { PASTEL_STYLES } from '../data/seedData';
-import {
-  computeProductivityAnalytics,
-  resolveDateRange,
-} from '../utils/analyticsUtils';
 import { formatReadableDate, formatTime12h } from '../utils/dateUtils';
 import { Card, EmptyState } from '../components/ui/Card';
-import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 
 type StatusFilter = 'all' | 'active' | 'completed';
-
-const PRIORITY_TEXT_CLASS: Record<Priority, string> = {
-  High: 'text-[var(--semantic-danger-text)] font-medium',
-  Medium: 'text-[var(--semantic-warning-text)] font-medium',
-  Low: 'text-[var(--text-muted)]',
-};
 
 export function TaskManagerView({
   onOpenNewTask,
@@ -26,16 +15,10 @@ export function TaskManagerView({
   onOpenNewTask: () => void;
   onEditTask: (task: TaskItem) => void;
 }) {
-  const { state, todayISO, cloudStatus, toggleTask, deleteTask } = usePlanner();
+  const { state, toggleTask, deleteTask } = usePlanner();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [priorityFilter, setPriorityFilter] = useState<'All' | Priority>('All');
-
-  // Reuse existing analytics calculation engine for summary metrics (zero duplicate math)
-  const summary = useMemo(
-    () => computeProductivityAnalytics(state.tasks, resolveDateRange('all_time'), todayISO),
-    [state.tasks, todayISO]
-  );
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -50,161 +33,67 @@ export function TaskManagerView({
       .sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate));
   }, [state.tasks, search, statusFilter, priorityFilter]);
 
+  const activeCount = state.tasks.filter((t) => !t.completed).length;
+  const completedCount = state.tasks.length - activeCount;
   const hasActiveFilters = search.trim() !== '' || statusFilter !== 'all' || priorityFilter !== 'All';
-
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('all');
     setPriorityFilter('All');
   };
 
-  const isInitialCloudLoad = cloudStatus === 'loading' && state.tasks.length === 0;
-
   return (
-    <PageContainer size="default">
-      {/* Editorial Header */}
-      <WorkspaceHeader
-        editorial
-        eyebrow={
-          state.tasks.length > 0
-            ? `${Math.round(summary.completionRate)}% completed overall`
-            : 'Personal task workspace'
-        }
-        title="Task Manager"
-        description="Organize priorities, keep due dates clear, and move steadily through your 2027 plan."
-        action={
-          <button
-            type="button"
-            onClick={onOpenNewTask}
-            className="planner-btn planner-btn-primary h-10 px-4 text-[13.5px]"
-          >
-            <Plus className="h-4 w-4" />
-            Add task
-          </button>
-        }
-      />
-
-      {/* Compact Single-Surface Summary Strip */}
-      <section
-        aria-label="Task summary"
-        className="planner-card overflow-hidden"
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            aria-pressed={statusFilter === 'all'}
-            className={`flex flex-col justify-between border-b border-r border-[var(--divider)] p-4 text-left transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)]/60 sm:p-5 lg:border-b-0 ${
-              statusFilter === 'all' ? 'bg-[var(--bg-subtle)]/50' : ''
-            }`}
-          >
-            <span className="text-[12px] font-medium text-[var(--text-muted)]">Total tasks</span>
-            <span className="mt-1.5 font-mono text-[24px] font-semibold leading-none text-[var(--text-primary)] tabular-nums">
-              {summary.totalTasks}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('completed')}
-            aria-pressed={statusFilter === 'completed'}
-            className={`flex flex-col justify-between border-b border-[var(--divider)] p-4 text-left transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)]/60 sm:p-5 lg:border-b-0 lg:border-r ${
-              statusFilter === 'completed' ? 'bg-[var(--bg-subtle)]/50' : ''
-            }`}
-          >
-            <span className="text-[12px] font-medium text-[var(--text-muted)]">Completed</span>
-            <span className="mt-1.5 font-mono text-[24px] font-semibold leading-none text-[var(--semantic-success-text)] tabular-nums">
-              {summary.completedTasks}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('active')}
-            aria-pressed={statusFilter === 'active'}
-            className={`flex flex-col justify-between border-r border-[var(--divider)] p-4 text-left transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)]/60 sm:p-5 ${
-              statusFilter === 'active' ? 'bg-[var(--bg-subtle)]/50' : ''
-            }`}
-          >
-            <span className="text-[12px] font-medium text-[var(--text-muted)]">Remaining</span>
-            <span className="mt-1.5 font-mono text-[24px] font-semibold leading-none text-[var(--text-primary)] tabular-nums">
-              {summary.pendingTasks}
-            </span>
-          </button>
-
-          <div className="flex flex-col justify-between p-4 sm:p-5">
-            <span className="text-[12px] font-medium text-[var(--text-muted)]">Overdue</span>
-            <span
-              className={`mt-1.5 font-mono text-[24px] font-semibold leading-none tabular-nums ${
-                summary.overdueTasks > 0
-                  ? 'text-[var(--semantic-danger-text)]'
-                  : 'text-[var(--text-muted)]'
-              }`}
-            >
-              {summary.overdueTasks}
-            </span>
-          </div>
+    <div className="view-enter mx-auto max-w-[1160px] space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+            Task Manager
+          </h1>
+          <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
+            <span className="font-mono tabular-nums">{activeCount}</span> active ·{' '}
+            <span className="font-mono tabular-nums">{completedCount}</span> completed
+          </p>
         </div>
-      </section>
+        <button
+          type="button"
+          onClick={onOpenNewTask}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#735BC4] px-4 text-[13.5px] font-medium text-white transition-colors hover:bg-[#6149B0] whitespace-nowrap"
+        >
+          <Plus className="h-4 w-4" />
+          Add task
+        </button>
+      </div>
 
-      {/* Filters & Search Toolbar */}
-      <Card className="p-4 sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative min-w-0 flex-1 lg:max-w-sm">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]"
-              aria-hidden="true"
-            />
+      {/* Filters Toolbar */}
+      <Card className="p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1 md:max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7B758A] dark:text-[#8E89A3]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tasks, notes, or categories..."
-              aria-label="Search tasks"
-              className="planner-input h-9.5 py-0 pr-9 pl-10 text-[13.5px]"
+              placeholder="Search tasks or categories..."
+              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] py-2 pr-3.5 pl-10 text-[13.5px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              role="group"
-              aria-label="Filter by status"
-              className="flex items-center gap-1 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1"
-            >
-              {(
-                [
-                  { key: 'all', label: 'All', count: summary.totalTasks },
-                  { key: 'active', label: 'Active', count: summary.pendingTasks },
-                  { key: 'completed', label: 'Completed', count: summary.completedTasks },
-                ] as const
-              ).map((item) => {
-                const active = statusFilter === item.key;
+            <div className="flex items-center gap-1 rounded-xl bg-[#F2F0EA] p-1 dark:bg-[#242736]">
+              {(['all', 'active', 'completed'] as StatusFilter[]).map((key) => {
+                const active = statusFilter === key;
                 return (
                   <button
-                    key={item.key}
+                    key={key}
                     type="button"
-                    onClick={() => setStatusFilter(item.key)}
-                    aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-[var(--duration-fast)] whitespace-nowrap ${
+                    onClick={() => setStatusFilter(key)}
+                    className={`rounded-lg px-3 py-1.5 text-[12.5px] font-medium capitalize transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
+                        : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:text-[#F2F0F7]'
                     }`}
                   >
-                    <span>{item.label}</span>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                      {item.count}
-                    </span>
+                    {key}
                   </button>
                 );
               })}
@@ -214,7 +103,7 @@ export function TaskManagerView({
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as 'All' | Priority)}
               aria-label="Filter by priority"
-              className="planner-input h-9.5 w-auto min-w-[144px] py-0 pr-8 pl-3 text-[13px]"
+              className="h-9 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
             >
               <option value="All">All priorities</option>
               <option value="High">High priority</option>
@@ -226,160 +115,97 @@ export function TaskManagerView({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="planner-btn planner-btn-tertiary h-9.5 px-3 text-[12.5px]"
+                className="h-9 rounded-xl border border-[#E6E2D8] px-3 text-[12.5px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] whitespace-nowrap dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
               >
                 Clear filters
               </button>
             )}
           </div>
         </div>
-
-        {hasActiveFilters && (
-          <p className="mt-3 border-t border-[var(--divider)] pt-2.5 text-[12px] text-[var(--text-muted)] tabular-nums">
-            Showing {filteredTasks.length} of {summary.totalTasks} tasks
-          </p>
-        )}
       </Card>
 
       {/* Task List */}
       <Card>
-        {isInitialCloudLoad ? (
-          <div aria-label="Loading tasks" className="space-y-4 py-2">
-            <div className="planner-skeleton h-14 w-full" />
-            <div className="planner-skeleton h-14 w-full" />
-            <div className="planner-skeleton h-14 w-full" />
-            <div className="planner-skeleton h-14 w-full" />
-          </div>
-        ) : filteredTasks.length === 0 ? (
+        {filteredTasks.length === 0 ? (
           <EmptyState
-            compact
-            actionVariant="secondary"
-            title={hasActiveFilters ? 'No matching tasks' : 'No tasks yet'}
+            title="No matching tasks"
             description={
               hasActiveFilters
                 ? 'No tasks match your current search or filter settings.'
-                : 'Add your first task to start organizing your 2027 plan.'
+                : 'Add a fresh task to start organizing your 2027 plan.'
             }
             actionLabel={hasActiveFilters ? 'Clear filters' : 'Create task'}
             onAction={hasActiveFilters ? clearFilters : onOpenNewTask}
           />
         ) : (
-          <ul className="divide-y divide-[var(--divider)]">
+          <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
             {filteredTasks.map((task) => {
               const st = PASTEL_STYLES[task.color];
-              const isOverdue = !task.completed && task.dueDate < todayISO;
-              const isDueToday = !task.completed && task.dueDate === todayISO;
-              const dueLabel = isDueToday ? 'Today' : formatReadableDate(task.dueDate);
-
               return (
-                <li
-                  key={task.id}
-                  className="group -mx-2 flex flex-col gap-2.5 rounded-[var(--radius-md)] px-2 py-4 transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-canvas)] first:pt-2 last:pb-2 sm:flex-row sm:items-start sm:gap-3.5"
-                >
-                  <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleTask(task.id)}
-                      aria-label={
+                <li key={task.id} className="group flex items-start gap-3.5 py-4 first:pt-1 last:pb-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleTask(task.id)}
+                    aria-label={task.completed ? `Mark "${task.title}" active` : `Complete "${task.title}"`}
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                      task.completed
+                        ? 'border-[#3E9B78] bg-[#3E9B78] text-white'
+                        : 'border-[#CBC5B8] hover:border-[#735BC4] dark:border-[#42465C]'
+                    }`}
+                  >
+                    {task.completed && <Check className="h-3.5 w-3.5" />}
+                  </button>
+
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`text-[15px] font-medium ${
                         task.completed
-                          ? `Mark "${task.title}" active`
-                          : `Complete "${task.title}"`
-                      }
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-[var(--duration-fast)] active:scale-[0.94] ${
-                        task.completed
-                          ? 'border-[var(--semantic-success)] bg-[var(--semantic-success)] text-white'
-                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-brand)]'
+                          ? 'text-[#8E889D] line-through dark:text-[#6D6980]'
+                          : 'text-[#1E1B2E] dark:text-[#F2F0F7]'
                       }`}
                     >
-                      {task.completed && <Check className="h-3.5 w-3.5" />}
-                    </button>
-
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-[14.5px] font-medium leading-snug ${
-                          task.completed
-                            ? 'text-[var(--text-muted)] line-through'
-                            : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {task.title}
+                      {task.title}
+                    </p>
+                    {task.notes && (
+                      <p className="mt-0.5 text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+                        {task.notes}
                       </p>
-
-                      {task.notes && (
-                        <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
-                          {task.notes}
-                        </p>
+                    )}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
+                        {task.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{task.priority} priority</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{formatReadableDate(task.dueDate)}</span>
+                      {task.dueTime && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{formatTime12h(task.dueTime)}</span>
+                        </>
                       )}
-
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--text-muted)]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${st.dot}`}
-                            aria-hidden="true"
-                          />
-                          {task.category}
-                        </span>
-                        <span className="text-[var(--text-separator)]" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className={task.completed ? '' : PRIORITY_TEXT_CLASS[task.priority]}>
-                          {task.priority} priority
-                        </span>
-                        {task.completed && (
-                          <>
-                            <span className="text-[var(--text-separator)]" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="text-[var(--semantic-success-text)]">Completed</span>
-                          </>
-                        )}
-                      </div>
                     </div>
                   </div>
 
-                  {/* Right-aligned date & task actions */}
-                  <div className="flex shrink-0 items-center justify-between gap-3 pl-8 sm:justify-end sm:pl-0">
-                    <div
-                      className={`flex items-center gap-2 font-mono text-[12px] tabular-nums sm:flex-col sm:items-end sm:gap-0.5 ${
-                        isOverdue
-                          ? 'font-medium text-[var(--semantic-danger-text)]'
-                          : isDueToday
-                            ? 'font-medium text-[var(--accent-brand-text)]'
-                            : 'text-[var(--text-muted)]'
-                      }`}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onEditTask(task)}
+                      aria-label={`Edit ${task.title}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7B758A] dark:text-[#8E89A3] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
                     >
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                        <CalendarDays className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
-                        {isOverdue ? `Overdue · ${dueLabel}` : dueLabel}
-                      </span>
-                      {task.dueTime && (
-                        <span className="inline-flex items-center gap-1 text-[11.5px] font-normal text-[var(--text-muted)] whitespace-nowrap">
-                          <Clock className="h-3 w-3 opacity-80" aria-hidden="true" />
-                          {formatTime12h(task.dueTime)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-65 sm:transition-opacity sm:duration-[var(--duration-fast)] sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => onEditTask(task)}
-                        aria-label={`Edit ${task.title}`}
-                        title="Edit task"
-                        className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96]"
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteTask(task.id)}
-                        aria-label={`Delete ${task.title}`}
-                        title="Delete task"
-                        className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)] active:scale-[0.96]"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteTask(task.id)}
+                      aria-label={`Delete ${task.title}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7B758A] dark:text-[#8E89A3] transition-colors hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </li>
               );
@@ -387,6 +213,6 @@ export function TaskManagerView({
           </ul>
         )}
       </Card>
-    </PageContainer>
+    </div>
   );
 }
