@@ -49,14 +49,22 @@ type AuthVerifyResult =
   | { ok: true; userId: string }
   | { ok: false; status: number; code: string; error: string };
 
-async function verifySupabaseBearerToken(req: Request): Promise<AuthVerifyResult> {
+type ApiErrorContext = 'assistant' | 'insights';
+
+async function verifySupabaseBearerToken(
+  req: Request,
+  context: ApiErrorContext = 'assistant'
+): Promise<AuthVerifyResult> {
+  const isInsights = context === 'insights';
   const authHeader = req.headers.authorization;
   if (!authHeader || typeof authHeader !== 'string') {
     return {
       ok: false,
       status: 401,
       code: 'UNAUTHORIZED',
-      error: 'Authentication required. Please sign in to use the Gemini AI Assistant.',
+      error: isInsights
+        ? 'Authentication required. Please sign in to generate AI analytics insights.'
+        : 'Authentication required. Please sign in to use the Gemini AI Assistant.',
     };
   }
 
@@ -77,7 +85,9 @@ async function verifySupabaseBearerToken(req: Request): Promise<AuthVerifyResult
       ok: false,
       status: 503,
       code: 'AUTH_NOT_CONFIGURED',
-      error: 'Server authentication verification is not configured. Use Demo Mode until Supabase environment variables are set.',
+      error: isInsights
+        ? 'Server authentication verification is not configured. Local rule-based insights remain available until Supabase environment variables are set.'
+        : 'Server authentication verification is not configured. Use Demo Mode until Supabase environment variables are set.',
     };
   }
 
@@ -127,7 +137,9 @@ async function verifySupabaseBearerToken(req: Request): Promise<AuthVerifyResult
       ok: false,
       status: 503,
       code: 'AUTH_UNAVAILABLE',
-      error: 'Could not verify your session right now. Please retry shortly or use Demo Mode.',
+      error: isInsights
+        ? 'Could not verify your session right now. Please retry shortly or use local rule-based insights.'
+        : 'Could not verify your session right now. Please retry shortly or use Demo Mode.',
     };
   } finally {
     clearTimeout(timeoutId);
@@ -684,35 +696,45 @@ function buildSystemInstruction(plannerContext?: string): string {
   return base.join('\n');
 }
 
-function mapGeminiError(err: unknown): { status: number; code: string; message: string } {
+function mapGeminiError(
+  err: unknown,
+  context: ApiErrorContext = 'assistant'
+): { status: number; code: string; message: string } {
   const rawMessage = err instanceof Error ? err.message : String(err);
   const lower = rawMessage.toLowerCase();
+  const fallbackHint =
+    context === 'insights'
+      ? 'or use local rule-based insights.'
+      : 'or continue in Demo Mode.';
 
   if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('403') || lower.includes('401')) {
     return {
       status: 403,
       code: 'API_KEY_INVALID',
-      message: 'The Gemini API key appears invalid or lacks access. Please check your key in Settings > Secrets, or continue in Demo Mode.',
+      message: `The Gemini API key appears invalid or lacks access. Please check your key in Settings > Secrets, ${fallbackHint}`,
     };
   }
   if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
     return {
       status: 429,
       code: 'RATE_LIMITED',
-      message: 'Gemini API quota or rate limit was reached. Please wait a moment and retry, or continue in Demo Mode.',
+      message: `Gemini API quota or rate limit was reached. Please wait a moment and retry, ${fallbackHint}`,
     };
   }
   if (lower.includes('not_found') || lower.includes('404')) {
     return {
       status: 404,
       code: 'MODEL_UNAVAILABLE',
-      message: 'The configured Gemini model could not be reached right now. You can retry shortly or continue in Demo Mode.',
+      message:
+        context === 'insights'
+          ? 'The configured Gemini model could not be reached right now. You can retry shortly or use local rule-based insights.'
+          : 'The configured Gemini model could not be reached right now. You can retry shortly or continue in Demo Mode.',
     };
   }
   return {
     status: 502,
     code: 'UPSTREAM_ERROR',
-    message: 'Could not reach Gemini right now. Please try again in a moment, or continue in Demo Mode.',
+    message: `Could not reach Gemini right now. Please try again in a moment, ${fallbackHint}`,
   };
 }
 
@@ -862,7 +884,7 @@ async function startServer() {
         }
       }
 
-      const authResult = await verifySupabaseBearerToken(req);
+      const authResult = await verifySupabaseBearerToken(req, 'insights');
       if (!authResult.ok) {
         res.status(authResult.status).json({
           code: authResult.code,
@@ -946,7 +968,7 @@ async function startServer() {
         period: parsed.data.period,
       });
     } catch (err) {
-      const mapped = mapGeminiError(err);
+      const mapped = mapGeminiError(err, 'insights');
       if (mapped.code === 'UPSTREAM_ERROR') {
         res.status(500).json({
           code: 'INTERNAL_ERROR',
@@ -971,6 +993,9 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    app.use('/api', (_req: Request, res: Response) => {
+      res.status(404).json({ code: 'NOT_FOUND', error: 'API route not found.' });
+    });
     const distDir = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));

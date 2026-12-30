@@ -78,10 +78,10 @@ export function Sidebar({
     const isNarrow = collapsed && !isMobileDrawer;
 
     return (
-      <div className="flex h-full flex-col bg-[#F4F2EC] text-[#1E1B2E] dark:bg-[#171923] dark:text-[#F2F0F7]">
+      <div className="flex h-full flex-col bg-[var(--bg-sidebar)] text-[var(--text-primary)]">
         {/* Brand Row */}
         <div
-          className={`flex h-16 shrink-0 items-center border-b border-[#E6E2D8] dark:border-[#2C2F40] ${
+          className={`flex h-[var(--space-topbar-h)] shrink-0 items-center border-b border-[var(--border-hairline)] ${
             isNarrow ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -91,14 +91,14 @@ export function Sidebar({
               onSelectModule('dashboard');
               onCloseMobile();
             }}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0"
+            className="flex shrink-0 items-center gap-2.5 rounded-[var(--radius-md)] text-left whitespace-nowrap active:scale-[0.985]"
             title="MY 2027 – Life Planner"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]">
               <span className="font-display text-[13px] font-bold tracking-tight">27</span>
             </div>
             {!isNarrow && (
-              <span className="font-display text-[15px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+              <span className="font-display text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
                 MY 2027
               </span>
             )}
@@ -109,7 +109,7 @@ export function Sidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-[#5B556B] hover:bg-[#E8E4DA] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -120,7 +120,7 @@ export function Sidebar({
                 onClick={onToggleCollapse}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] transition-colors hover:bg-[#E8E4DA] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
@@ -130,13 +130,13 @@ export function Sidebar({
 
         {/* Expand button when collapsed on desktop */}
         {!isMobileDrawer && isNarrow && (
-          <div className="flex justify-center border-b border-[#E6E2D8] py-2 dark:border-[#2C2F40]">
+          <div className="flex justify-center border-b border-[var(--border-hairline)] py-2">
             <button
               type="button"
               onClick={onToggleCollapse}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7B758A] transition-colors hover:bg-[#E8E4DA] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
@@ -148,12 +148,21 @@ export function Sidebar({
           className={`flex-1 overflow-y-auto py-4 ${isNarrow ? 'px-2' : 'px-3'}`}
           aria-label="Main navigation"
         >
-          {SECTIONS.map((section) => {
+          {SECTIONS.map((section, sectionIdx) => {
             const items = NAV_ITEMS.filter((item) => item.section === section);
             return (
-              <div key={section} className="mb-5 last:mb-0">
+              <div
+                key={section}
+                className={`${
+                  sectionIdx > 0 && isNarrow
+                    ? 'mt-3 border-t border-[var(--divider)] pt-3'
+                    : sectionIdx > 0
+                      ? 'mt-5'
+                      : ''
+                }`}
+              >
                 {!isNarrow && (
-                  <p className="mb-1.5 px-3 text-[11px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+                  <p className="mb-1.5 px-3 text-[11px] font-medium text-[var(--text-muted)]">
                     {section}
                   </p>
                 )}
@@ -170,20 +179,21 @@ export function Sidebar({
                             onCloseMobile();
                           }}
                           title={isNarrow ? item.label : undefined}
+                          aria-label={isNarrow ? item.label : undefined}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`group flex w-full items-center rounded-xl text-[13.5px] font-medium transition-colors duration-150 whitespace-nowrap ${
+                          className={`group relative flex w-full items-center rounded-[var(--radius-md)] text-[13.5px] font-medium transition-colors duration-[var(--duration-fast)] active:scale-[0.985] whitespace-nowrap ${
                             isNarrow ? 'justify-center p-2.5' : 'gap-3 px-3 py-2'
                           } ${
                             isActive
-                              ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
-                              : 'text-[#5B556B] hover:bg-[#EAE7DF] hover:text-[#1E1B2E] dark:text-[#B8B3C8] dark:hover:bg-[#232635] dark:hover:text-[#F2F0F7]'
+                              ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           <Icon
-                            className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                            className={`h-[18px] w-[18px] shrink-0 transition-colors duration-[var(--duration-fast)] ${
                               isActive
-                                ? 'text-[#735BC4] dark:text-[#B5A3F7]'
-                                : 'text-[#7B758A] group-hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:group-hover:text-[#F2F0F7]'
+                                ? 'text-[var(--accent-brand-icon)]'
+                                : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
                             }`}
                           />
                           {!isNarrow && <span className="truncate">{item.label}</span>}
@@ -199,7 +209,7 @@ export function Sidebar({
 
         {/* User Footer */}
         <div
-          className={`shrink-0 border-t border-[#E6E2D8] p-3 dark:border-[#2C2F40] ${
+          className={`shrink-0 border-t border-[var(--border-hairline)] p-3 ${
             isNarrow ? 'flex flex-col items-center gap-1.5' : 'flex items-center gap-1'
           }`}
         >
@@ -210,7 +220,8 @@ export function Sidebar({
               onCloseMobile();
             }}
             title={isNarrow ? `${state.userName} · Settings` : undefined}
-            className={`flex min-w-0 flex-1 items-center rounded-xl transition-colors hover:bg-[#EAE7DF] dark:hover:bg-[#232635] ${
+            aria-label={isNarrow ? `${state.userName} settings` : undefined}
+            className={`flex min-w-0 flex-1 items-center rounded-[var(--radius-md)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-hover)] ${
               isNarrow ? 'justify-center p-1.5' : 'gap-2.5 px-2 py-2 text-left'
             }`}
           >
@@ -220,19 +231,19 @@ export function Sidebar({
                 alt={`${state.userName} portrait`}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarError(true)}
-                className="h-9 w-9 shrink-0 rounded-full border border-[#E6E2D8] object-cover dark:border-[#2C2F40]"
+                className="h-9 w-9 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
               />
             ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DDD5F5] bg-[#EFEBF9] font-display text-[13px] font-semibold text-[#5A42A8] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] font-display text-[13px] font-semibold text-[var(--accent-brand-text)]">
                 {(state.userName || 'M').slice(0, 1).toUpperCase()}
               </div>
             )}
             {!isNarrow && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+                <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
                   {state.userName || 'Maya'}
                 </p>
-                <p className="truncate text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
+                <p className="truncate text-[11.5px] text-[var(--text-muted)]">
                   {user?.email ?? 'Personal workspace'}
                 </p>
               </div>
@@ -249,7 +260,7 @@ export function Sidebar({
               }}
               aria-label="Sign out"
               title="Sign out"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#7B758A] transition-colors hover:bg-[#FAE8EF] hover:text-[#A13E65] disabled:opacity-60 dark:text-[#8E89A3] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)] disabled:opacity-60"
             >
               {signingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
             </button>
@@ -261,10 +272,10 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop Sidebar */}
+      {/* Desktop Slim Rail / Expandable Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-[#E6E2D8] transition-[width] duration-200 ease-out dark:border-[#2C2F40] lg:sticky lg:top-0 lg:block lg:h-screen ${
-          collapsed ? 'w-[74px]' : 'w-[252px]'
+        className={`hidden shrink-0 border-r border-[var(--border-hairline)] transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:block lg:h-screen ${
+          collapsed ? 'w-[68px]' : 'w-[244px]'
         }`}
       >
         {renderContent(false)}
@@ -274,10 +285,10 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
-            className="fixed inset-0 bg-[#1E1B2E]/35 backdrop-blur-[2px] dark:bg-black/60"
+            className="fixed inset-0 bg-[var(--bg-overlay)] backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
-          <aside className="fixed inset-y-0 left-0 w-[272px] max-w-[82vw] border-r border-[#E6E2D8] shadow-xl dark:border-[#2C2F40]">
+          <aside className="fixed inset-y-0 left-0 w-[272px] max-w-[82vw] border-r border-[var(--border-hairline)] shadow-[var(--shadow-modal)]">
             {renderContent(true)}
           </aside>
         </div>

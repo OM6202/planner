@@ -3,6 +3,7 @@ import { BookOpen, Check, Pencil, Plus, Search, Trash2, Trophy } from 'lucide-re
 import type { BookItem, PastelColor } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
 import { PASTEL_STYLES } from '../data/seedData';
+import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 import { Card, EmptyState, Modal, PastelColorPicker } from '../components/ui/Card';
 
 type FilterTab = 'All' | BookItem['status'];
@@ -24,18 +25,18 @@ function BookCover({ book }: { book: BookItem }) {
         alt={`Cover of ${book.title}`}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
-        className="h-28 w-20 shrink-0 rounded-xl border border-[#ECE8DF] object-cover shadow-xs dark:border-[#2C2F40]"
+        className="h-28 w-20 shrink-0 rounded-[var(--radius-md)] border border-[var(--divider)] object-cover shadow-[var(--shadow-xs)]"
       />
     );
   }
 
   return (
     <div
-      className={`flex h-28 w-20 shrink-0 flex-col justify-between rounded-xl border p-2.5 ${style.softBg} ${style.borderSoft}`}
+      className={`flex h-28 w-20 shrink-0 flex-col justify-between rounded-[var(--radius-md)] border p-2.5 ${style.softBg} ${style.borderSoft}`}
     >
       <BookOpen className={`h-4 w-4 ${style.softText}`} />
       <div className="min-w-0">
-        <p className={`line-clamp-3 text-[10px] font-semibold leading-tight ${style.softText}`}>
+        <p className={`line-clamp-3 text-[10.5px] font-semibold leading-tight ${style.softText}`}>
           {book.title}
         </p>
       </div>
@@ -171,38 +172,32 @@ export function ReadingTrackerView() {
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6 view-enter">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-            Reading Tracker
-          </h1>
-          <p className="mt-0.5 text-[14px] text-[#7B758A] dark:text-[#8E89A3]">
-            {readingCount} reading · {completedCount} completed · {wishlistCount} wishlist
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          Add book
-        </button>
-      </div>
+    <PageContainer size="wide">
+      <WorkspaceHeader
+        editorial
+        eyebrow="Personal library"
+        title="Reading Tracker"
+        description={`${readingCount} reading · ${completedCount} completed · ${wishlistCount} wishlist`}
+        action={
+          <button type="button" onClick={openAddModal} className="planner-btn planner-btn-primary">
+            <Plus className="h-4 w-4" />
+            Add book
+          </button>
+        }
+      />
 
       {/* Yearly Reading Challenge */}
       <Card>
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-icon)]">
               <Trophy className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-[16px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+              <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
                 2027 Yearly Reading Challenge
               </h2>
-              <p className="mt-0.5 font-mono text-[13px] tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
+              <p className="mt-0.5 font-mono text-[13px] tabular-nums text-[var(--text-muted)]">
                 {completedCount} of {state.readingGoal} books completed · {totalPagesRead.toLocaleString()} total pages logged
               </p>
             </div>
@@ -221,12 +216,12 @@ export function ReadingTrackerView() {
                     if (e.key === 'Enter') saveReadingGoal();
                   }}
                   aria-label="Yearly book target"
-                  className="w-20 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                  className="planner-input w-20 py-1.5 font-mono text-[13px] tabular-nums"
                 />
                 <button
                   type="button"
                   onClick={saveReadingGoal}
-                  className="rounded-xl bg-[#735BC4] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#6149B0]"
+                  className="planner-btn planner-btn-primary px-3 py-1.5 text-[12px]"
                 >
                   Save
                 </button>
@@ -238,20 +233,20 @@ export function ReadingTrackerView() {
                   setGoalInput(String(state.readingGoal));
                   setEditingGoal(true);
                 }}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] px-3 py-1.5 text-[12px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap"
+                className="planner-btn planner-btn-secondary px-3 py-1.5 text-[12px]"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit target
               </button>
             )}
-            <span className="font-mono text-[20px] font-semibold tabular-nums text-[#735BC4] dark:text-[#CFC3FA]">
+            <span className="font-mono text-[20px] font-semibold tabular-nums text-[var(--accent-brand-text)]">
               {challengePct}%
             </span>
           </div>
         </div>
-        <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE5] dark:bg-[#242736]">
+        <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
           <div
-            className="h-full rounded-full bg-[#8E78DB] transition-all duration-300"
+            className="dashboard-bar-fill h-full rounded-full bg-[var(--accent-brand)]"
             style={{ width: `${challengePct}%` }}
           />
         </div>
@@ -261,16 +256,20 @@ export function ReadingTrackerView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['All', 'Reading', 'Finished', 'Up Next'] as FilterTab[]).map((tab) => {
-            const label = tab === 'All' ? `All (${state.books.length})` : `${STATUS_LABELS[tab]} (${tab === 'Reading' ? readingCount : tab === 'Finished' ? completedCount : wishlistCount})`;
+            const label =
+              tab === 'All'
+                ? `All (${state.books.length})`
+                : `${STATUS_LABELS[tab]} (${tab === 'Reading' ? readingCount : tab === 'Finished' ? completedCount : wishlistCount})`;
             return (
               <button
                 key={tab}
                 type="button"
+                aria-pressed={filter === tab}
                 onClick={() => setFilter(tab)}
-                className={`rounded-xl px-3.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-[var(--radius-md)] px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] ${
                   filter === tab
-                    ? 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                    : 'text-[#7B758A] hover:bg-[#F2F0EA] dark:text-[#8E89A3] dark:hover:bg-[#242736]'
+                    ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {label}
@@ -280,13 +279,14 @@ export function ReadingTrackerView() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B758A]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title or author..."
-            className="w-full rounded-xl border border-[#E6E2D8] bg-white py-2 pl-9 pr-3 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+            aria-label="Search books"
+            className="planner-input bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-[13px]"
           />
         </div>
       </div>
@@ -312,12 +312,12 @@ export function ReadingTrackerView() {
             const style = PASTEL_STYLES[b.color];
 
             return (
-              <Card key={b.id} className="flex flex-col justify-between p-5">
+              <Card key={b.id} className="flex flex-col justify-between p-5 sm:p-5">
                 <div className="flex items-start gap-4">
                   <BookCover book={b} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <span className={`text-[11px] font-medium ${style.softText}`}>
+                      <span className={`text-[11.5px] font-medium ${style.softText}`}>
                         {STATUS_LABELS[b.status]}
                       </span>
                       <div className="flex items-center gap-0.5">
@@ -329,14 +329,14 @@ export function ReadingTrackerView() {
                                 deleteBook(b.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="rounded-md bg-[#A13E65] px-2 py-0.5 text-[11px] font-medium text-white"
+                              className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-text)] px-2 py-0.5 text-[11px] font-medium text-white"
                             >
                               Delete
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-md px-1.5 py-0.5 text-[11px] text-[#7B758A]"
+                              className="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                             >
                               No
                             </button>
@@ -347,7 +347,7 @@ export function ReadingTrackerView() {
                               type="button"
                               onClick={() => openEditModal(b)}
                               aria-label={`Edit ${b.title}`}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                              className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -355,7 +355,7 @@ export function ReadingTrackerView() {
                               type="button"
                               onClick={() => setConfirmDeleteId(b.id)}
                               aria-label={`Delete ${b.title}`}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
+                              className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -363,10 +363,10 @@ export function ReadingTrackerView() {
                         )}
                       </div>
                     </div>
-                    <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-[#1E1B2E] dark:text-[#F2F0F7]">
+                    <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
                       {b.title}
                     </h3>
-                    <p className="mt-0.5 truncate text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+                    <p className="mt-0.5 truncate text-[13px] text-[var(--text-muted)]">
                       {b.author}
                     </p>
                   </div>
@@ -374,16 +374,16 @@ export function ReadingTrackerView() {
 
                 <div className="mt-5">
                   <div className="mb-1.5 flex items-center justify-between text-[12px]">
-                    <span className="font-mono tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
+                    <span className="font-mono tabular-nums text-[var(--text-muted)]">
                       {b.pagesRead} / {b.totalPages} pages
                     </span>
-                    <span className="font-mono font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                       {pct}%
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE5] dark:bg-[#242736]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="dashboard-bar-fill h-full rounded-full"
                       style={{ width: `${pct}%`, backgroundColor: style.barHex }}
                     />
                   </div>
@@ -392,7 +392,7 @@ export function ReadingTrackerView() {
                       type="button"
                       disabled={b.pagesRead <= 0}
                       onClick={() => updateBookProgress(b.id, b.pagesRead - 20)}
-                      className="rounded-lg border border-[#E6E2D8] px-2.5 py-1.5 text-[12px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] disabled:opacity-40 dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+                      className="planner-btn planner-btn-secondary px-2.5 py-1.5 text-[12px]"
                     >
                       −20
                     </button>
@@ -400,7 +400,7 @@ export function ReadingTrackerView() {
                       type="button"
                       disabled={b.pagesRead >= b.totalPages}
                       onClick={() => updateBookProgress(b.id, b.pagesRead + 20)}
-                      className={`flex-1 rounded-lg px-2.5 py-1.5 text-[12px] font-medium ${style.softBg} ${style.softText} hover:opacity-90 disabled:opacity-40`}
+                      className={`planner-btn flex-1 px-2.5 py-1.5 text-[12px] ${style.softBg} ${style.softText} hover:opacity-90`}
                     >
                       +20 pages
                     </button>
@@ -409,7 +409,7 @@ export function ReadingTrackerView() {
                         type="button"
                         onClick={() => updateBookProgress(b.id, b.totalPages)}
                         title="Mark completed"
-                        className="flex items-center gap-1 rounded-lg border border-[#E6E2D8] px-2.5 py-1.5 text-[12px] font-medium text-[#236E52] hover:bg-[#E3F4EC] dark:border-[#2C2F40] dark:text-[#9BE0C4] dark:hover:bg-[#1C332B]"
+                        className="planner-btn border border-[var(--border-hairline)] px-2.5 py-1.5 text-[12px] text-[var(--semantic-success-text)] hover:border-[var(--semantic-success-border)] hover:bg-[var(--semantic-success-soft)]"
                       >
                         <Check className="h-3.5 w-3.5" />
                         Done
@@ -430,86 +430,110 @@ export function ReadingTrackerView() {
       >
         <form onSubmit={handleSaveBook} className="space-y-4">
           {formError && (
-            <p className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3 py-2 text-[12px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
+            <p
+              role="alert"
+              className="rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3 py-2 text-[12.5px] text-[var(--semantic-danger-text)]"
+            >
               {formError}
             </p>
           )}
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="book-title-input"
+              className="text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Book title
             </label>
             <input
+              id="book-title-input"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Slow Productivity"
-              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1"
             />
           </div>
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="book-author-input"
+              className="text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Author
             </label>
             <input
+              id="book-author-input"
               type="text"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
               placeholder="e.g., Cal Newport"
-              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1"
             />
           </div>
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="book-cover-input"
+              className="text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Cover image URL (optional)
             </label>
             <input
+              id="book-cover-input"
               type="url"
               value={coverUrl}
               onChange={(e) => setCoverUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1 text-[13px]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              <label
+                htmlFor="book-total-pages"
+                className="text-[12.5px] font-medium text-[var(--text-secondary)]"
+              >
                 Total pages
               </label>
               <input
+                id="book-total-pages"
                 type="number"
                 min="1"
                 value={totalPages}
                 onChange={(e) => setTotalPages(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                className="planner-input mt-1 font-mono text-[13px] tabular-nums"
               />
             </div>
             <div>
-              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              <label
+                htmlFor="book-pages-read"
+                className="text-[12.5px] font-medium text-[var(--text-secondary)]"
+              >
                 Completed pages
               </label>
               <input
+                id="book-pages-read"
                 type="number"
                 min="0"
                 value={pagesRead}
                 onChange={(e) => setPagesRead(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                className="planner-input mt-1 font-mono text-[13px] tabular-nums"
               />
             </div>
           </div>
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <p className="text-[12.5px] font-medium text-[var(--text-secondary)]">
               Shelf category
-            </label>
+            </p>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {(['Reading', 'Finished', 'Up Next'] as BookItem['status'][]).map((s) => (
                 <button
                   key={s}
                   type="button"
+                  aria-pressed={status === s}
                   onClick={() => setStatus(s)}
-                  className={`rounded-xl border py-2 text-[12px] font-medium transition-colors ${
+                  className={`rounded-[var(--radius-md)] border py-2 text-[12px] font-medium transition-colors duration-[var(--duration-fast)] ${
                     status === s
-                      ? 'border-[#DDD5F5] bg-[#EFEBF9] text-[#5A42A8] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                      : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
+                      ? 'border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                      : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {STATUS_LABELS[s]}
@@ -518,9 +542,9 @@ export function ReadingTrackerView() {
             </div>
           </div>
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <p className="text-[12.5px] font-medium text-[var(--text-secondary)]">
               Accent color
-            </label>
+            </p>
             <div className="mt-1.5">
               <PastelColorPicker value={color} onChange={setColor} />
             </div>
@@ -529,19 +553,16 @@ export function ReadingTrackerView() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+              className="planner-btn planner-btn-secondary"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0]"
-            >
+            <button type="submit" className="planner-btn planner-btn-primary">
               {editingBook ? 'Save book' : 'Add book'}
             </button>
           </div>
         </form>
       </Modal>
-    </div>
+    </PageContainer>
   );
 }

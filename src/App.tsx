@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { CloudUpload, Database, X } from 'lucide-react';
+import {
+  CalendarDays,
+  CheckSquare,
+  CloudUpload,
+  Database,
+  Flame,
+  LayoutDashboard,
+  Menu,
+  X,
+} from 'lucide-react';
 import type { CalendarEvent, HabitItem, ModuleId, TaskItem } from './types/planner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
@@ -7,6 +16,7 @@ import { ReminderProvider } from './context/ReminderContext';
 import { AuthView } from './components/auth/AuthView';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
+import { ContextDrawer } from './components/layout/ContextDrawer';
 import { TaskModal } from './components/modals/TaskModal';
 import { HabitModal } from './components/modals/HabitModal';
 import { EventModal } from './components/modals/EventModal';
@@ -31,6 +41,30 @@ import {
 } from './modules/WorkspaceModules';
 
 const ACTIVE_MODULE_KEY = 'my-2027-active-module';
+const SIDEBAR_COLLAPSED_KEY = 'my-2027-sidebar-collapsed';
+
+const MOBILE_QUICK_NAV: Array<{
+  id: Extract<ModuleId, 'dashboard' | 'tasks' | 'calendar' | 'habits'>;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { id: 'habits', label: 'Habits', icon: Flame },
+];
+
+function loadSidebarCollapsed(): boolean {
+  try {
+    const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    if (saved === 'false') return false;
+    if (saved === 'true') return true;
+  } catch {
+    // Ignore storage read errors
+  }
+  return true;
+}
+
 const VALID_MODULES: ModuleId[] = [
   'dashboard',
   'calendar',
@@ -63,6 +97,7 @@ function loadActiveModule(): ModuleId {
 
 function PlannerShell() {
   const {
+    todayISO,
     addTask,
     updateTask,
     addHabit,
@@ -88,7 +123,8 @@ function PlannerShell() {
 
   const [activeModule, setActiveModule] = useState<ModuleId>(loadActiveModule);
   const [pendingTripId, setPendingTripId] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(loadSidebarCollapsed);
+  const [contextDrawerOpen, setContextDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -100,6 +136,14 @@ function PlannerShell() {
     }
   }, [activeModule]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(sidebarCollapsed));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [sidebarCollapsed]);
+
   // Modals
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
@@ -109,7 +153,7 @@ function PlannerShell() {
 
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
-  const [eventDefaultDate, setEventDefaultDate] = useState('2027-01-01');
+  const [eventDefaultDate, setEventDefaultDate] = useState(todayISO);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -136,7 +180,7 @@ function PlannerShell() {
     setHabitModalOpen(true);
   };
 
-  const openNewEvent = (defaultDate = '2027-01-01') => {
+  const openNewEvent = (defaultDate = todayISO) => {
     setEditingEvent(null);
     setEventDefaultDate(defaultDate);
     setEventModalOpen(true);
@@ -206,7 +250,7 @@ function PlannerShell() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAF9F6] text-[#1E1B2E] transition-colors duration-200 dark:bg-[#13141B] dark:text-[#F2F0F7]">
+    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-[var(--duration-base)]">
       <Sidebar
         activeModule={activeModule}
         onSelectModule={setActiveModule}
@@ -222,14 +266,16 @@ function PlannerShell() {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onQuickAddTask={openNewTask}
           onNavigate={setActiveModule}
+          contextDrawerOpen={contextDrawerOpen}
+          onToggleContextDrawer={() => setContextDrawerOpen((o) => !o)}
           now={now}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="min-w-0 flex-1 px-4 py-6 pb-20 sm:px-6 md:pb-6 lg:px-8 lg:py-7">
           {cloudStatus === 'error' && cloudError && (
             <div
               role="alert"
-              className="mx-auto mb-5 flex max-w-[1160px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-3 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
+              className="mx-auto mb-5 flex max-w-[1280px] flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-3 text-[13px] text-[var(--semantic-danger-text)]"
             >
               <span>Cloud sync error: {cloudError}. Your changes remain saved in this browser.</span>
               <button
@@ -247,7 +293,7 @@ function PlannerShell() {
           {cloudStatus === 'loading' && (
             <div
               role="status"
-              className="mx-auto mb-5 flex max-w-[1160px] items-center gap-2 rounded-2xl border border-[#E6E2D8] bg-white px-4 py-2.5 text-[13px] text-[#5B556B] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8]"
+              className="mx-auto mb-5 flex max-w-[1280px] items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-[13px] text-[var(--text-secondary)]"
             >
               Loading your saved planner data...
             </div>
@@ -256,7 +302,7 @@ function PlannerShell() {
           {cloudStatus === 'schema-missing' && (
             <div
               role="status"
-              className="mx-auto mb-5 flex max-w-[1160px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EBDDC0] bg-[#F7F0DF] px-4 py-3 text-[13px] text-[#7F5C1E] dark:border-[#4B3F2C] dark:bg-[#332B1F] dark:text-[#EED096]"
+              className="mx-auto mb-5 flex max-w-[1280px] flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] px-4 py-3 text-[13px] text-[var(--semantic-warning-text)]"
             >
               <span className="inline-flex items-center gap-2">
                 <Database className="h-4 w-4 shrink-0" />
@@ -281,7 +327,7 @@ function PlannerShell() {
           {hasPendingMigration && cloudStatus !== 'schema-missing' && (
             <div
               role="status"
-              className="mx-auto mb-5 flex max-w-[1160px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDD5F5] bg-[#EFEBF9] px-4 py-3 text-[13px] text-[#4C3696] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#DCD3FC]"
+              className="mx-auto mb-5 flex max-w-[1280px] flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] px-4 py-3 text-[13px] text-[var(--accent-brand-text)]"
             >
               <span className="inline-flex items-center gap-2">
                 <CloudUpload className="h-4 w-4 shrink-0" />
@@ -305,7 +351,7 @@ function PlannerShell() {
                       setMigrating(false);
                     }
                   }}
-                  className="rounded-xl bg-[#735BC4] px-3 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#6149B0] disabled:opacity-60 whitespace-nowrap"
+                  className="planner-btn planner-btn-primary px-3 py-1.5 text-[12.5px]"
                 >
                   {migrating ? 'Migrating...' : 'Migrate to cloud'}
                 </button>
@@ -313,7 +359,7 @@ function PlannerShell() {
                   type="button"
                   onClick={dismissMigrationPrompt}
                   aria-label="Dismiss migration banner"
-                  className="rounded-lg p-1 hover:bg-[#E2DAF6] dark:hover:bg-[#38315A]"
+                  className="rounded-[var(--radius-sm)] p-1 transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-hover)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -324,7 +370,7 @@ function PlannerShell() {
           {bannerNotice && (
             <div
               role="status"
-              className="mx-auto mb-5 flex max-w-[1160px] items-center justify-between gap-3 rounded-2xl border border-[#C7E6D8] bg-[#E3F4EC] px-4 py-2.5 text-[13px] text-[#1F6A4E] dark:border-[#2C4A3E] dark:bg-[#1E332C] dark:text-[#9CE0C5]"
+              className="mx-auto mb-5 flex max-w-[1280px] items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] px-4 py-2.5 text-[13px] text-[var(--semantic-success-text)]"
             >
               <span>{bannerNotice}</span>
               <button
@@ -340,6 +386,56 @@ function PlannerShell() {
           {renderActiveModule()}
         </main>
       </div>
+
+      <ContextDrawer
+        open={contextDrawerOpen}
+        onClose={() => setContextDrawerOpen(false)}
+        onNavigate={setActiveModule}
+      />
+
+      {/* Compact mobile quick navigation */}
+      <nav
+        aria-label="Quick mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-[var(--border-hairline)] bg-[var(--bg-topbar)] px-1 backdrop-blur-md md:hidden"
+      >
+        {MOBILE_QUICK_NAV.map(({ id, label, icon: Icon }) => {
+          const isActive = activeModule === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveModule(id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] py-1.5 text-[10.5px] font-medium transition-colors duration-[var(--duration-fast)] ${
+                isActive
+                  ? 'text-[var(--accent-brand-text)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Icon
+                className={`h-[18px] w-[18px] shrink-0 ${
+                  isActive ? 'text-[var(--accent-brand-icon)]' : ''
+                }`}
+              />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Open all modules"
+          className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] py-1.5 text-[10.5px] font-medium transition-colors duration-[var(--duration-fast)] ${
+            !MOBILE_QUICK_NAV.some((item) => item.id === activeModule)
+              ? 'text-[var(--accent-brand-text)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Menu className="h-[18px] w-[18px] shrink-0" />
+          <span className="truncate">More</span>
+        </button>
+      </nav>
 
       <TaskModal
         open={taskModalOpen}
@@ -390,9 +486,9 @@ function ProtectedGate() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] text-[#5B556B] dark:bg-[#13141B] dark:text-[#B8B3C8]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFEBF9] font-display text-[15px] font-bold text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--accent-brand-soft)] font-display text-[15px] font-bold text-[var(--accent-brand-text)]">
             27
           </div>
           <p className="text-[13.5px]">Loading your 2027 planner...</p>

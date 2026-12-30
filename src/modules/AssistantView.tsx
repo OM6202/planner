@@ -17,6 +17,7 @@ import { usePlanner } from '../context/PlannerContext';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { buildPlannerSnapshot, generateDemoReply } from '../utils/assistantContext';
+import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 import { Card } from '../components/ui/Card';
 
 function getChatStorageKey(userId?: string): string {
@@ -110,7 +111,7 @@ function renderInlineBold(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+        <strong key={idx} className="font-semibold text-[var(--text-primary)]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -138,7 +139,7 @@ function SafeMarkdown({ content }: { content: string }) {
       blocks.push(
         <h4
           key={`h-${i}`}
-          className="pt-2 text-[14px] font-semibold tracking-tight text-[#1E1B2E] first:pt-0 dark:text-[#F2F0F7]"
+          className="pt-2 text-[14px] font-semibold tracking-tight text-[var(--text-primary)] first:pt-0"
         >
           {renderInlineBold(text)}
         </h4>
@@ -227,7 +228,7 @@ export function AssistantView() {
   }, [messages, storageKey, loadedKey]);
 
   useEffect(() => {
-    endOfChatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    endOfChatRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
   }, [messages.length, loading]);
 
   const checkStatus = useCallback(async () => {
@@ -401,68 +402,69 @@ export function AssistantView() {
   const doneTaskCount = state.tasks.filter((t) => t.completed).length;
 
   return (
-    <div className="mx-auto flex max-w-[1040px] flex-col gap-5 view-enter">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-            AI Personal Assistant
-          </h1>
-          <p className="mt-0.5 text-[14px] text-[#7B758A] dark:text-[#8E89A3]">
-            {doneTaskCount} completed · {openTaskCount} open · {state.habits.length} habits · {state.studySubjects.length} subjects · {state.goals.length} goals
-          </p>
-        </div>
+    <PageContainer size="default">
+      <WorkspaceHeader
+        editorial
+        eyebrow="Planning companion"
+        title="AI Personal Assistant"
+        description={`${doneTaskCount} completed · ${openTaskCount} open · ${state.habits.length} habits · ${state.studySubjects.length} subjects · ${state.goals.length} goals`}
+        action={
+          <>
+            <button
+              type="button"
+              onClick={() => void checkStatus()}
+              disabled={connectionState === 'checking'}
+              className="planner-btn planner-btn-secondary"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${connectionState === 'checking' ? 'animate-spin' : ''}`} />
+              {connectionState === 'live'
+                ? 'Gemini connected'
+                : connectionState === 'checking'
+                ? 'Checking...'
+                : 'Retry Gemini'}
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void checkStatus()}
-            disabled={connectionState === 'checking'}
-            className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 text-[12.5px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] disabled:opacity-60 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${connectionState === 'checking' ? 'animate-spin' : ''}`} />
-            {connectionState === 'live'
-              ? 'Gemini connected'
-              : connectionState === 'checking'
-              ? 'Checking...'
-              : 'Retry Gemini'}
-          </button>
-
-          {messages.length > 0 &&
-            (confirmClear ? (
-              <div className="flex items-center gap-1.5 rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-2.5 py-1.5 dark:border-[#4F3143] dark:bg-[#382330]">
-                <span className="text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">Clear history?</span>
+            {messages.length > 0 &&
+              (confirmClear ? (
+                <div className="flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-2.5 py-1.5">
+                  <span className="text-[12px] font-medium text-[var(--semantic-danger-text)]">
+                    Clear history?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-text)] px-2 py-0.5 text-[11px] font-medium text-white"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={handleClear}
-                  className="rounded-lg bg-[#A13E65] px-2 py-0.5 text-[11px] font-medium text-white"
+                  onClick={() => setConfirmClear(true)}
+                  className="planner-btn planner-btn-secondary hover:border-[var(--semantic-danger-border)] hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
                 >
-                  Yes
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Clear chat
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(false)}
-                  className="rounded-lg px-1.5 py-0.5 text-[11px] text-[#5B556B] dark:text-[#D5D1E0]"
-                >
-                  No
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmClear(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 text-[12.5px] font-medium text-[#5B556B] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE] whitespace-nowrap"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear chat
-              </button>
-            ))}
-        </div>
-      </div>
+              ))}
+          </>
+        }
+      />
 
       {/* Explicit Mode Banner when in Demo Mode / API Unavailable */}
       {(connectionState === 'unavailable' || useDemoMode) && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#EBDDC0] bg-[#F7F0DF] px-4 py-3.5 text-[13px] text-[#6E4F18] dark:border-[#4B3F2C] dark:bg-[#332B1F] dark:text-[#EED096] sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] px-4 py-3.5 text-[13px] text-[var(--semantic-warning-text)] sm:flex-row sm:items-center sm:justify-between"
+        >
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -478,7 +480,7 @@ export function AssistantView() {
             <button
               type="button"
               onClick={() => setUseDemoMode(false)}
-              className="shrink-0 rounded-xl bg-[#7F5C1E] px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 whitespace-nowrap"
+              className="planner-btn shrink-0 bg-[var(--semantic-warning-text)] px-3 py-1.5 text-[12px] text-white hover:opacity-90"
             >
               Switch to Gemini
             </button>
@@ -486,9 +488,12 @@ export function AssistantView() {
         </div>
       )}
 
-      {/* Error banner for transient / upstream errors without hiding them */}
+      {/* Error banner */}
       {lastError && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-3 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE] sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-3 text-[13px] text-[var(--semantic-danger-text)] sm:flex-row sm:items-center sm:justify-between"
+        >
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>{lastError}</p>
@@ -516,7 +521,7 @@ export function AssistantView() {
                 ]);
               }
             }}
-            className="shrink-0 rounded-xl bg-[#A13E65] px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 whitespace-nowrap"
+            className="planner-btn shrink-0 bg-[var(--semantic-danger-text)] px-3 py-1.5 text-[12px] text-white hover:opacity-90"
           >
             Answer in Demo Mode
           </button>
@@ -524,9 +529,9 @@ export function AssistantView() {
       )}
 
       {/* Main Chat Card */}
-      <Card className="flex min-h-[540px] flex-col p-0 sm:p-0">
+      <Card className="flex min-h-[540px] flex-col overflow-hidden p-0 sm:p-0">
         {/* Quick Prompts Strip */}
-        <div className="border-b border-[#ECE8DF] px-4 py-3 dark:border-[#2C2F40] sm:px-5">
+        <div className="border-b border-[var(--divider)] px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_PROMPTS.map((qp) => {
               const Icon = qp.icon;
@@ -536,7 +541,7 @@ export function AssistantView() {
                   type="button"
                   disabled={loading}
                   onClick={() => void sendMessage(qp.prompt)}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-[12px] font-medium text-[#5B556B] transition-colors hover:border-[#DDD5F5] hover:bg-[#EFEBF9] hover:text-[#4C3696] disabled:opacity-50 dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:border-[#3D3560] dark:hover:bg-[#2A2542] dark:hover:text-[#DCD3FC] whitespace-nowrap"
+                  className="planner-btn border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[12px] text-[var(--text-secondary)] hover:border-[var(--accent-brand-border)] hover:bg-[var(--accent-brand-soft)] hover:text-[var(--accent-brand-text)]"
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   {qp.label}
@@ -547,16 +552,16 @@ export function AssistantView() {
         </div>
 
         {/* Message History */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6" style={{ maxHeight: '520px' }}>
+        <div className="max-h-[520px] flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
           {messages.length === 0 ? (
             <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-icon)]">
                 <Sparkles className="h-6 w-6" />
               </div>
-              <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+              <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
                 How can I help plan your day, {state.userName || 'Maya'}?
               </h2>
-              <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-[#7B758A] dark:text-[#8E89A3]">
+              <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-[var(--text-muted)]">
                 Pick a quick prompt above or ask anything about your daily schedule, task priorities, study plan, habits, completed tasks, or 2027 goals. Every insight uses your real planner data.
               </p>
             </div>
@@ -569,7 +574,7 @@ export function AssistantView() {
                   key={msg.id}
                   className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                 >
-                  <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+                  <div className="mb-1 flex items-center gap-2 px-1 text-[11.5px] text-[var(--text-muted)]">
                     <span className="font-medium">
                       {isUser
                         ? 'You'
@@ -580,12 +585,12 @@ export function AssistantView() {
                     <span className="font-mono tabular-nums">{msg.timestamp}</span>
                   </div>
                   <div
-                    className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[82%] ${
+                    className={`max-w-[92%] rounded-[var(--radius-lg)] px-4 py-3 sm:max-w-[82%] ${
                       isUser
-                        ? 'bg-[#735BC4] text-white'
+                        ? 'bg-[var(--accent-brand)] text-white'
                         : isDemo
-                        ? 'border border-[#EBDDC0] bg-[#FBF6EA] text-[#3F3A4D] dark:border-[#4B3F2C] dark:bg-[#28231B] dark:text-[#E5DFD2]'
-                        : 'border border-[#E6E2D8] bg-[#FAF9F6] text-[#3F3A4D] dark:border-[#2C2F40] dark:bg-[#171923] dark:text-[#D5D1E0]'
+                        ? 'border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)]/50 text-[var(--text-primary)]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {isUser ? (
@@ -601,12 +606,12 @@ export function AssistantView() {
 
           {loading && (
             <div className="flex flex-col items-start">
-              <span className="mb-1 px-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
+              <span className="mb-1 px-1 text-[11.5px] text-[var(--text-muted)]">
                 {useDemoMode || connectionState === 'unavailable'
                   ? 'Analyzing local planner...'
                   : 'Gemini is thinking...'}
               </span>
-              <div className="rounded-2xl border border-[#E6E2D8] bg-[#FAF9F6] px-4 py-3 text-[13px] text-[#7B758A] dark:border-[#2C2F40] dark:bg-[#171923] dark:text-[#8E89A3]">
+              <div className="rounded-[var(--radius-lg)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-[13px] text-[var(--text-muted)]">
                 Drafting your response...
               </div>
             </div>
@@ -617,7 +622,7 @@ export function AssistantView() {
         {/* Composer */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-[#ECE8DF] bg-[#FAF9F6]/60 px-4 py-3.5 dark:border-[#2C2F40] dark:bg-[#171923]/60 sm:px-5"
+          className="border-t border-[var(--divider)] bg-[var(--bg-canvas)]/70 px-4 py-3.5 sm:px-5"
         >
           <div className="flex items-end gap-2">
             <textarea
@@ -630,26 +635,27 @@ export function AssistantView() {
                   void sendMessage(input);
                 }
               }}
+              aria-label="Message assistant"
               placeholder="Ask for a daily plan, priority advice, study schedule, or goal check-in..."
-              className="max-h-32 min-h-[46px] flex-1 resize-none rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2.5 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input max-h-32 min-h-[46px] flex-1 resize-none bg-[var(--bg-surface)]"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               aria-label="Send message"
-              className="flex h-[46px] items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0] disabled:opacity-45 whitespace-nowrap shrink-0"
+              className="planner-btn planner-btn-primary h-[46px] shrink-0 px-4"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Send</span>
             </button>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-muted)]">
             <label className="flex cursor-pointer items-center gap-2 select-none">
               <input
                 type="checkbox"
                 checked={includeContext}
                 onChange={(e) => setIncludeContext(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-[#735BC4]"
+                className="h-3.5 w-3.5 rounded accent-[var(--accent-brand)]"
               />
               Include my live planner data (tasks, habits, study, goals)
             </label>
@@ -661,6 +667,6 @@ export function AssistantView() {
           </div>
         </form>
       </Card>
-    </div>
+    </PageContainer>
   );
 }

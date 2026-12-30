@@ -81,22 +81,22 @@ function getConnectionCopy(status: ConnectionStatus): {
     case 'checking':
       return {
         label: 'Checking Gemini configuration…',
-        className: 'text-[#7B758A] dark:text-[#8E89A3]',
+        className: 'text-[var(--text-muted)]',
       };
     case 'configured':
       return {
         label: 'Gemini configured on server',
-        className: 'text-[#257355] dark:text-[#8FE0BE]',
+        className: 'text-[var(--semantic-success-text)]',
       };
     case 'unconfigured':
       return {
         label: 'Gemini not configured on server (offline insights available)',
-        className: 'text-[#855F1F] dark:text-[#EED096]',
+        className: 'text-[var(--semantic-warning-text)]',
       };
     case 'error':
       return {
         label: 'Could not verify server AI status',
-        className: 'text-[#A13E65] dark:text-[#F4B8CE]',
+        className: 'text-[var(--semantic-danger-text)]',
       };
   }
 }
@@ -104,15 +104,15 @@ function getConnectionCopy(status: ConnectionStatus): {
 function InsightSectionHeading({
   icon: Icon,
   title,
-  toneClass = 'text-[#735BC4] dark:text-[#B9A7F8]',
+  toneClass = 'text-[var(--accent-brand-icon)]',
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   toneClass?: string;
 }) {
   return (
-    <h4 className="mb-2 flex items-center gap-2 text-[14px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-      <Icon className={`h-4 w-4 shrink-0 ${toneClass}`} />
+    <h4 className="mb-2 flex items-center gap-2 text-[14px] font-semibold tracking-tight text-[var(--text-primary)]">
+      <Icon className={`h-4 w-4 shrink-0 ${toneClass}`} aria-hidden="true" />
       <span>{title}</span>
     </h4>
   );
@@ -121,20 +121,23 @@ function InsightSectionHeading({
 function BulletList({
   items,
   emptyText,
-  bulletClass = 'bg-[#735BC4] dark:bg-[#B9A7F8]',
+  bulletClass = 'bg-[var(--accent-brand)]',
 }: {
   items: readonly string[];
   emptyText: string;
   bulletClass?: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-[13px] leading-relaxed text-[#7B758A] dark:text-[#8E89A3]">{emptyText}</p>;
+    return <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">{emptyText}</p>;
   }
   return (
-    <ul className="space-y-2 text-[13.5px] leading-relaxed text-[#4B465B] dark:text-[#C5C0D4]">
+    <ul className="space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
       {items.map((item, idx) => (
         <li key={`${idx}-${item.slice(0, 16)}`} className="flex items-start gap-2.5">
-          <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${bulletClass}`} aria-hidden="true" />
+          <span
+            className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${bulletClass}`}
+            aria-hidden="true"
+          />
           <span>{item}</span>
         </li>
       ))}
@@ -349,38 +352,38 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
       {/* Header Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]"
+          <div className="flex items-center gap-2">
+            <Sparkles
+              className="h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]"
               aria-hidden="true"
-            >
-              <Sparkles className="h-4 w-4" />
-            </span>
+            />
             <h3
               id="analytics-ai-insights-heading"
-              className="font-display text-[18px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]"
+              className="font-display text-[17px] font-semibold tracking-tight text-[var(--text-primary)]"
             >
               AI Insights
             </h3>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#7B758A] dark:text-[#8E89A3]">
-            <span className="font-medium text-[#5B556B] dark:text-[#B8B3C8]">
-              {report.periodLabel}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
+            <span className="font-medium text-[var(--text-secondary)]">{report.periodLabel}</span>
+            <span className="text-[var(--text-separator)]" aria-hidden="true">
+              ·
             </span>
-            <span aria-hidden="true">·</span>
             <span>{periodTypeLabel}</span>
-            <span aria-hidden="true">·</span>
+            <span className="text-[var(--text-separator)]" aria-hidden="true">
+              ·
+            </span>
             <span className={connectionCopy.className}>{connectionCopy.label}</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void checkServerStatus()}
             disabled={connectionStatus === 'checking' || isGenerating}
             aria-label="Recheck Gemini configuration status"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 text-[12px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+            className="planner-btn planner-btn-secondary min-h-[38px]"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${connectionStatus === 'checking' ? 'animate-spin' : ''}`}
@@ -393,7 +396,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               type="button"
               onClick={() => void handleGenerate(true)}
               disabled={isGenerating}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-[#6149B0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+              className="planner-btn planner-btn-primary min-h-[38px]"
             >
               {isGenerating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -407,7 +410,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               type="button"
               onClick={() => void handleGenerate(false)}
               disabled={isGenerating}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-[#6149B0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+              className="planner-btn planner-btn-primary min-h-[38px]"
             >
               {isGenerating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -421,7 +424,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
       </div>
 
       {/* Finance Consent Gate */}
-      <div className="mt-5 border-t border-[#EFECE4] pt-4 dark:border-[#262939]">
+      <div className="mt-5 border-t border-[var(--divider)] pt-4">
         <label
           htmlFor={consentCheckboxId}
           className="flex min-h-[40px] cursor-pointer items-start gap-3 select-none"
@@ -431,13 +434,13 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
             type="checkbox"
             checked={includeFinance}
             onChange={(e) => handleToggleFinanceConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#CFC9BC] accent-[#735BC4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] dark:border-[#3D4158]"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--accent-brand)]"
           />
           <span className="min-w-0">
-            <span className="block text-[13px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <span className="block text-[13px] font-medium text-[var(--text-primary)]">
               Allow AI to analyze my ordinary financial summaries for this report.
             </span>
-            <span className="mt-0.5 block text-[12px] leading-relaxed text-[#7B758A] dark:text-[#8E89A3]">
+            <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--text-muted)]">
               {includeFinance
                 ? 'Ordinary financial summaries may be shared. Travel data and journal entries are always excluded.'
                 : 'Financial and travel data are excluded.'}
@@ -448,11 +451,13 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
 
       {/* Configuration Honesty Note when unconfigured */}
       {connectionStatus === 'unconfigured' && !visibleResult && !isGenerating && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#EBDFC2] bg-[#FAF6EB] px-4 py-3 text-[12.5px] text-[#7A561B] sm:flex-row sm:items-center sm:justify-between dark:border-[#4A3D26] dark:bg-[#2A241A] dark:text-[#EED096]">
+        <div className="mt-4 flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] px-4 py-3 text-[12.5px] text-[var(--semantic-warning-text)] sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-start gap-2">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Live AI generation requires the Gemini server configuration. Checking status only reports whether the server key is set—it does not guarantee generation succeeds. You can view deterministic offline insights right away.
+              Live AI generation requires the Gemini server configuration. Checking status only
+              reports whether the server key is set—it does not guarantee generation succeeds. You
+              can view deterministic offline insights right away.
             </span>
           </span>
           <button
@@ -463,7 +468,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
                 includeFinance
               )
             }
-            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#D8C79F] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6B4A14] transition-colors hover:bg-[#F5EEDB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] whitespace-nowrap dark:border-[#5D4C2D] dark:bg-[#1C1E2A] dark:text-[#EED096] dark:hover:bg-[#332B1F]"
+            className="planner-btn planner-btn-secondary shrink-0 whitespace-nowrap"
           >
             View Offline Insights
           </button>
@@ -472,21 +477,17 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
 
       {/* Loading State */}
       {isGenerating && (
-        <div
-          className="mt-5 border-t border-[#EFECE4] pt-5 dark:border-[#262939]"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="mb-4 flex items-center gap-2 text-[13px] font-medium text-[#5A42A8] dark:text-[#CFC3FA]">
+        <div className="mt-5 border-t border-[var(--divider)] pt-5" role="status" aria-live="polite">
+          <div className="mb-4 flex items-center gap-2 text-[13px] font-medium text-[var(--accent-brand-text)]">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>Analyzing aggregated metrics for {report.periodLabel}…</span>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-hidden="true">
-            <div className="h-20 animate-pulse rounded-xl bg-[#F2F0EA] md:col-span-2 dark:bg-[#242736]" />
-            <div className="h-24 animate-pulse rounded-xl bg-[#F2F0EA] dark:bg-[#242736]" />
-            <div className="h-24 animate-pulse rounded-xl bg-[#F2F0EA] dark:bg-[#242736]" />
-            <div className="h-24 animate-pulse rounded-xl bg-[#F2F0EA] dark:bg-[#242736]" />
-            <div className="h-24 animate-pulse rounded-xl bg-[#F2F0EA] dark:bg-[#242736]" />
+            <div className="planner-skeleton h-20 md:col-span-2" />
+            <div className="planner-skeleton h-24" />
+            <div className="planner-skeleton h-24" />
+            <div className="planner-skeleton h-24" />
+            <div className="planner-skeleton h-24" />
           </div>
         </div>
       )}
@@ -495,10 +496,10 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
       {!isGenerating && errorMessage && (
         <div
           role="alert"
-          className="mt-5 flex flex-col gap-3 rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-3.5 text-[13px] text-[#8E3256] sm:flex-row sm:items-center sm:justify-between dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
+          className="mt-5 flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-3.5 text-[13px] text-[var(--semantic-danger-text)] sm:flex-row sm:items-center sm:justify-between"
         >
           <span className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </span>
           <button
@@ -509,7 +510,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
                 includeFinance
               )
             }
-            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#E6B4C8] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#8E3256] transition-colors hover:bg-[#FDF2F6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735BC4] whitespace-nowrap dark:border-[#6A4058] dark:bg-[#1C1E2A] dark:text-[#F4B8CE] dark:hover:bg-[#44293A]"
+            className="planner-btn planner-btn-secondary shrink-0 whitespace-nowrap"
           >
             View Offline Insights
           </button>
@@ -518,11 +519,18 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
 
       {/* Idle Prompt */}
       {!isGenerating && !errorMessage && !visibleResult && (
-        <div className="mt-5 flex flex-col gap-2 border-t border-[#EFECE4] pt-4 text-[13px] text-[#5B556B] sm:flex-row sm:items-center sm:justify-between dark:border-[#262939] dark:text-[#B8B3C8]">
+        <div className="mt-5 border-t border-[var(--divider)] pt-4 text-[13px] text-[var(--text-secondary)]">
           <p className="flex items-start gap-2">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#735BC4] dark:text-[#B9A7F8]" />
+            <ShieldCheck
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-brand-icon)]"
+              aria-hidden="true"
+            />
             <span>
-              Nothing is sent until you click <strong className="font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">Generate AI Insights</strong>. Only compact computed summaries for {report.periodLabel} are analyzed.
+              Nothing is sent until you click{' '}
+              <strong className="font-semibold text-[var(--text-primary)]">
+                Generate AI Insights
+              </strong>
+              . Only compact computed summaries for {report.periodLabel} are analyzed.
             </span>
           </p>
         </div>
@@ -530,28 +538,34 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
 
       {/* Generated Insights (Live Gemini OR Clearly Labeled Offline Fallback) */}
       {!isGenerating && visibleResult && (
-        <div className="mt-5 space-y-6 border-t border-[#EFECE4] pt-5 dark:border-[#262939]">
+        <div className="mt-5 space-y-6 border-t border-[var(--divider)] pt-5">
           {/* Source Attribution Banner */}
           {visibleResult.kind === 'gemini' ? (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]"
+              className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)]"
             >
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#257355] dark:text-[#8FE0BE]">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--semantic-success-text)]">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>AI-generated summary</span>
               </span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#7B758A] dark:text-[#8E89A3]">
-                <span>{visibleResult.fromCache ? 'Loaded from local cache' : 'Freshly generated'}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--text-muted)]">
+                <span>
+                  {visibleResult.fromCache ? 'Loaded from local cache' : 'Freshly generated'}
+                </span>
                 {formatGeneratedTime(visibleResult.generatedAt) && (
                   <>
-                    <span aria-hidden="true">·</span>
+                    <span className="text-[var(--text-separator)]" aria-hidden="true">
+                      ·
+                    </span>
                     <span className="font-mono tabular-nums">
                       {formatGeneratedTime(visibleResult.generatedAt)}
                     </span>
                   </>
                 )}
-                <span aria-hidden="true">·</span>
+                <span className="text-[var(--text-separator)]" aria-hidden="true">
+                  ·
+                </span>
                 <span>
                   {visibleResult.includeFinance
                     ? 'Ordinary financial summaries may be shared · Travel data excluded'
@@ -562,21 +576,22 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
           ) : (
             <div
               role="status"
-              className="flex flex-col gap-1.5 rounded-xl border border-[#EBDFC2] bg-[#FAF6EB] px-4 py-3 dark:border-[#4A3D26] dark:bg-[#2A241A]"
+              className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--semantic-warning-border)] bg-[var(--semantic-warning-soft)] px-4 py-3 text-[var(--semantic-warning-text)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#7A561B] dark:text-[#EED096]">
-                  <WifiOff className="h-4 w-4 shrink-0" />
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
+                  <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{visibleResult.label}</span>
                 </span>
-                <span className="text-[11.5px] text-[#7A561B]/90 dark:text-[#EED096]/90">
+                <span className="text-[11.5px] opacity-90">
                   {visibleResult.includeFinance
                     ? 'Ordinary financial summaries included · Travel data excluded'
                     : 'Financial and travel data are excluded'}
                 </span>
               </div>
-              <p className="text-[12px] leading-relaxed text-[#7A561B] dark:text-[#EED096]">
-                {visibleResult.reason} This summary is computed deterministically in your browser and is not AI-generated.
+              <p className="text-[12px] leading-relaxed opacity-95">
+                {visibleResult.reason} This summary is computed deterministically in your browser
+                and is not AI-generated.
               </p>
             </div>
           )}
@@ -584,20 +599,20 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
           {/* 1. Overall Summary */}
           <div>
             <InsightSectionHeading icon={Sparkles} title="Overall Summary" />
-            <p className="max-w-3xl text-[14.5px] leading-relaxed text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--text-primary)]">
               {visibleResult.insights.summary}
             </p>
           </div>
 
           {/* 2–8. Structured Insights Grid */}
-          <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-t border-[#EFECE4] pt-5 md:grid-cols-2 dark:border-[#262939]">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-t border-[var(--divider)] pt-5 md:grid-cols-2">
             <div>
               <InsightSectionHeading
                 icon={TrendingUp}
                 title="Productivity Analysis"
-                toneClass="text-[#735BC4] dark:text-[#B9A7F8]"
+                toneClass="text-[var(--accent-brand-icon)]"
               />
-              <p className="text-[13.5px] leading-relaxed text-[#4B465B] dark:text-[#C5C0D4]">
+              <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
                 {visibleResult.insights.productivityAnalysis}
               </p>
             </div>
@@ -606,9 +621,9 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={BookOpen}
                 title="Study Analysis"
-                toneClass="text-[#3F7FB8] dark:text-[#98C8F2]"
+                toneClass="text-[var(--semantic-info-text)]"
               />
-              <p className="text-[13.5px] leading-relaxed text-[#4B465B] dark:text-[#C5C0D4]">
+              <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
                 {visibleResult.insights.studyAnalysis}
               </p>
             </div>
@@ -617,12 +632,12 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={ClipboardList}
                 title="Study Recommendations"
-                toneClass="text-[#3F7FB8] dark:text-[#98C8F2]"
+                toneClass="text-[var(--semantic-info-text)]"
               />
               <BulletList
                 items={visibleResult.insights.studyRecommendations}
                 emptyText="No additional study recommendations for this period."
-                bulletClass="bg-[#3F7FB8] dark:bg-[#98C8F2]"
+                bulletClass="bg-[var(--semantic-info)]"
               />
             </div>
 
@@ -630,9 +645,9 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={Flame}
                 title="Habit Consistency"
-                toneClass="text-[#2F8D6A] dark:text-[#8FE0BE]"
+                toneClass="text-[var(--semantic-success-text)]"
               />
-              <p className="text-[13.5px] leading-relaxed text-[#4B465B] dark:text-[#C5C0D4]">
+              <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
                 {visibleResult.insights.habitAnalysis}
               </p>
             </div>
@@ -641,7 +656,7 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={Target}
                 title="Goal Recommendations"
-                toneClass="text-[#735BC4] dark:text-[#B9A7F8]"
+                toneClass="text-[var(--accent-brand-icon)]"
               />
               <BulletList
                 items={visibleResult.insights.goalRecommendations}
@@ -653,12 +668,12 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={CheckCircle2}
                 title="Strengths"
-                toneClass="text-[#257355] dark:text-[#8FE0BE]"
+                toneClass="text-[var(--semantic-success-text)]"
               />
               <BulletList
                 items={visibleResult.insights.strengths}
                 emptyText="Log more activity during this period to surface key strengths."
-                bulletClass="bg-[#2F8D6A] dark:bg-[#8FE0BE]"
+                bulletClass="bg-[var(--semantic-success)]"
               />
             </div>
 
@@ -666,32 +681,32 @@ export function AnalyticsAiInsightsPanel({ report }: AnalyticsAiInsightsPanelPro
               <InsightSectionHeading
                 icon={AlertTriangle}
                 title="Weaknesses"
-                toneClass="text-[#A13E65] dark:text-[#F4B8CE]"
+                toneClass="text-[var(--semantic-danger-text)]"
               />
               <BulletList
                 items={visibleResult.insights.weaknesses}
                 emptyText="No major gaps flagged for this period."
-                bulletClass="bg-[#C0567E] dark:bg-[#F4B8CE]"
+                bulletClass="bg-[var(--semantic-danger)]"
               />
             </div>
           </div>
 
           {/* 9. Next Week / Next Month Actions */}
-          <div className="border-t border-[#EFECE4] pt-5 dark:border-[#262939]">
+          <div className="border-t border-[var(--divider)] pt-5">
             <InsightSectionHeading
               icon={ArrowRight}
               title={nextActionsTitle}
-              toneClass="text-[#735BC4] dark:text-[#B9A7F8]"
+              toneClass="text-[var(--accent-brand-icon)]"
             />
             {visibleResult.insights.nextPeriodActions.length === 0 ? (
-              <p className="text-[13px] text-[#7B758A] dark:text-[#8E89A3]">
+              <p className="text-[13px] text-[var(--text-muted)]">
                 Keep a calm, consistent rhythm across your top priorities.
               </p>
             ) : (
-              <ol className="space-y-2 text-[13.5px] leading-relaxed text-[#4B465B] dark:text-[#C5C0D4]">
+              <ol className="space-y-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
                 {visibleResult.insights.nextPeriodActions.map((action, idx) => (
                   <li key={`${idx}-${action.slice(0, 16)}`} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 w-5 shrink-0 font-mono text-[12px] font-semibold text-[#735BC4] tabular-nums dark:text-[#B9A7F8]">
+                    <span className="mt-0.5 w-5 shrink-0 font-mono text-[12px] font-semibold text-[var(--accent-brand-text)] tabular-nums">
                       {idx + 1}.
                     </span>
                     <span>{action}</span>

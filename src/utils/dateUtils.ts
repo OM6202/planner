@@ -24,6 +24,18 @@ export function getLastNDays(n: number, referenceISO: string = getTodayISO()): s
   return days;
 }
 
+/**
+ * Returns the 7 ISO dates (YYYY-MM-DD) for the calendar week containing `referenceISO`,
+ * ordered strictly from Sunday (index 0) through Saturday (index 6).
+ */
+export function getCurrentWeekSunToSat(referenceISO: string = getTodayISO()): string[] {
+  const [y, m, d] = referenceISO.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dayOfWeek = dt.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  const sundayISO = addDaysISO(referenceISO, -dayOfWeek);
+  return Array.from({ length: 7 }, (_, i) => addDaysISO(sundayISO, i));
+}
+
 export function getDayShortLabel(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);

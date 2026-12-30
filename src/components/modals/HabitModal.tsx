@@ -61,34 +61,52 @@ export function HabitModal({
 
   return (
     <Modal open={open} title={editingHabit ? 'Edit habit' : 'Create new habit'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4.5">
         <div>
-          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+          <label
+            htmlFor="habit-modal-title"
+            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
+          >
             Habit name
           </label>
           <input
+            id="habit-modal-title"
             type="text"
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
-              setError('');
+              if (error) setError('');
             }}
             placeholder="e.g., 15-minute afternoon walk"
             autoFocus
-            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[14px] text-[#1E1B2E] placeholder:text-[#9690A4] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7] dark:placeholder:text-[#666279]"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'habit-modal-title-error' : undefined}
+            className="planner-input"
           />
-          {error && <p className="mt-1 text-[12px] text-[#C0567E]">{error}</p>}
+          {error && (
+            <p
+              id="habit-modal-title-error"
+              role="alert"
+              className="mt-1.5 text-[12px] text-[var(--semantic-danger-text)]"
+            >
+              {error}
+            </p>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="habit-modal-category"
+              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Category
             </label>
             <select
+              id="habit-modal-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 text-[14px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input"
             >
               {HABIT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -99,13 +117,17 @@ export function HabitModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="habit-modal-days"
+              className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Days per week
             </label>
             <select
+              id="habit-modal-days"
               value={targetDaysPerWeek}
               onChange={(e) => setTargetDaysPerWeek(Number(e.target.value))}
-              className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input font-mono text-[13px] tabular-nums"
             >
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
@@ -117,36 +139,31 @@ export function HabitModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
-            Gentle reminder time (optional)
+          <label
+            htmlFor="habit-modal-reminder"
+            className="mb-1.5 block text-[12.5px] font-medium text-[var(--text-secondary)]"
+          >
+            Gentle reminder time <span className="font-normal text-[var(--text-muted)]">(optional)</span>
           </label>
           <input
+            id="habit-modal-reminder"
             type="time"
             value={reminderTime}
             onChange={(e) => setReminderTime(e.target.value)}
-            className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2.5 font-mono text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+            className="planner-input font-mono text-[13px] tabular-nums"
           />
         </div>
 
         <div>
-          <label className="mb-2 block text-[12.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
-            Pastel accent
-          </label>
+          <p className="mb-2 text-[12.5px] font-medium text-[var(--text-secondary)]">Pastel accent</p>
           <PastelColorPicker value={color} onChange={setColor} />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
-          >
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--divider)] pt-4">
+          <button type="button" onClick={onClose} className="planner-btn planner-btn-secondary">
             Cancel
           </button>
-          <button
-            type="submit"
-            className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
-          >
+          <button type="submit" className="planner-btn planner-btn-primary">
             {editingHabit ? 'Save changes' : 'Create habit'}
           </button>
         </div>

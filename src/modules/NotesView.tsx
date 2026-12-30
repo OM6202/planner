@@ -4,6 +4,7 @@ import type { PastelColor } from '../types/planner';
 import { usePlanner } from '../context/PlannerContext';
 import { PASTEL_STYLES } from '../data/seedData';
 import { formatReadableDate } from '../utils/dateUtils';
+import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 import { Card, EmptyState, PastelColorPicker } from '../components/ui/Card';
 
 const SUGGESTED_CATEGORIES = ['General', 'Routine', 'Work', 'Study', 'Travel', 'Reflection', 'Ideas'];
@@ -124,25 +125,27 @@ export function NotesView() {
           setMobileShowEditor(true);
           setConfirmDeleteId(null);
         }}
-        className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
+        className={`w-full rounded-[var(--radius-md)] border p-3.5 text-left transition-colors duration-[var(--duration-fast)] ${
           active
             ? `${style.softBg} ${style.borderSoft}`
-            : 'border-transparent bg-transparent hover:bg-[#F4F2EC] dark:hover:bg-[#232634]'
+            : 'border-transparent bg-transparent hover:bg-[var(--bg-subtle)]'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
-            <p className="truncate text-[14px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
+            <p className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
               {note.title || 'Untitled note'}
             </p>
           </div>
-          {note.pinned && <Pin className="h-3.5 w-3.5 shrink-0 text-[#735BC4] dark:text-[#CFC3FA]" />}
+          {note.pinned && (
+            <Pin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-brand-icon)]" />
+          )}
         </div>
-        <p className="mt-1 line-clamp-2 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
+        <p className="mt-1 line-clamp-2 text-[12px] text-[var(--text-secondary)]">
           {note.content || 'Empty note — click to start writing.'}
         </p>
-        <p className="mt-2 font-mono text-[11px] tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
+        <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
           {note.category || 'General'} · {formatReadableDate(note.updatedAt, false)}
         </p>
       </button>
@@ -150,38 +153,33 @@ export function NotesView() {
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6 view-enter">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-            Notes
-          </h1>
-          <p className="mt-0.5 text-[14px] text-[#7B758A] dark:text-[#8E89A3]">
-            {state.notes.length} note{state.notes.length === 1 ? '' : 's'} · {state.notes.filter((n) => n.pinned).length} pinned
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleCreateNote}
-          className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          New note
-        </button>
-      </div>
+    <PageContainer size="wide">
+      <WorkspaceHeader
+        editorial
+        eyebrow="Ideas & capture"
+        title="Notes"
+        description={`${state.notes.length} note${state.notes.length === 1 ? '' : 's'} · ${state.notes.filter((n) => n.pinned).length} pinned`}
+        action={
+          <button type="button" onClick={handleCreateNote} className="planner-btn planner-btn-primary">
+            <Plus className="h-4 w-4" />
+            New note
+          </button>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left List Column */}
         <Card className={`lg:col-span-4 ${mobileShowEditor ? 'hidden lg:block' : 'block'}`}>
           <div className="space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B758A]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search notes..."
-                className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] py-2 pl-9 pr-3 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                aria-label="Search notes"
+                className="planner-input py-2 pl-9 pr-3 text-[13px]"
               />
             </div>
 
@@ -190,11 +188,12 @@ export function NotesView() {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={categoryFilter === cat}
                   onClick={() => setCategoryFilter(cat)}
-                  className={`rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] ${
                     categoryFilter === cat
-                      ? 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                      : 'text-[#7B758A] hover:bg-[#F2F0EA] dark:text-[#8E89A3] dark:hover:bg-[#242736]'
+                      ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {cat}
@@ -219,7 +218,7 @@ export function NotesView() {
               <>
                 {pinnedNotes.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="px-1 text-[11px] font-medium uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
+                    <p className="px-1 text-[12px] font-medium text-[var(--text-muted)]">
                       Pinned
                     </p>
                     {pinnedNotes.map(renderNoteRow)}
@@ -228,7 +227,7 @@ export function NotesView() {
                 {regularNotes.length > 0 && (
                   <div className="space-y-1.5">
                     {pinnedNotes.length > 0 && (
-                      <p className="px-1 text-[11px] font-medium uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
+                      <p className="px-1 text-[12px] font-medium text-[var(--text-muted)]">
                         All notes
                       </p>
                     )}
@@ -254,12 +253,12 @@ export function NotesView() {
           ) : (
             <div className="flex min-h-[500px] flex-col">
               {/* Editor Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE8DF] pb-4 dark:border-[#2C2F40]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] pb-4">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMobileShowEditor(false)}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] text-[#5B556B] lg:hidden dark:border-[#2C2F40] dark:text-[#B8B3C8]"
+                    className="planner-btn planner-btn-secondary h-9 w-9 p-0 lg:hidden"
                     aria-label="Back to notes list"
                   >
                     <ArrowLeft className="h-4 w-4" />
@@ -267,15 +266,15 @@ export function NotesView() {
                   {notesSaveStatus === 'saving' ? (
                     <span
                       role="status"
-                      className="flex items-center gap-1.5 text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]"
+                      className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)]"
                     >
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#735BC4] dark:text-[#B9A7F8]" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-brand-icon)]" />
                       Saving...
                     </span>
                   ) : notesSaveStatus === 'saved' ? (
                     <span
                       role="status"
-                      className="flex items-center gap-1.5 text-[12px] font-medium text-[#2F8D6A] dark:text-[#9BE0C4]"
+                      className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--semantic-success-text)]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Saved
@@ -290,7 +289,7 @@ export function NotesView() {
                     <span
                       role="alert"
                       title={notesSaveError ?? 'Could not save note to cloud.'}
-                      className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]"
+                      className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[var(--semantic-danger-text)]"
                     >
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                       <span>Save failed</span>
@@ -298,7 +297,7 @@ export function NotesView() {
                         type="button"
                         disabled={retrying}
                         onClick={() => void handleRetrySave()}
-                        className="rounded-md bg-[#FAE8EF] px-2 py-0.5 text-[11px] font-semibold text-[#A13E65] hover:bg-[#F5D8E4] disabled:opacity-60 dark:bg-[#382330] dark:text-[#F4B8CE]"
+                        className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--semantic-danger-text)] hover:opacity-90 disabled:opacity-60"
                       >
                         {retrying ? 'Retrying...' : 'Retry'}
                       </button>
@@ -306,13 +305,13 @@ export function NotesView() {
                   ) : notesSaveStatus === 'local-only' ? (
                     <span
                       role="status"
-                      className="flex items-center gap-1.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]"
+                      className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]"
                     >
-                      <Check className="h-3.5 w-3.5 text-[#7F5C1E] dark:text-[#EED096]" />
+                      <Check className="h-3.5 w-3.5 text-[var(--semantic-warning-text)]" />
                       Saved locally
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1.5 text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                    <span className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
                       Updated {formatReadableDate(selectedNote.updatedAt)}
                     </span>
                   )}
@@ -321,13 +320,12 @@ export function NotesView() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      togglePinNote(selectedNote.id);
-                    }}
-                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                    aria-pressed={Boolean(selectedNote.pinned)}
+                    onClick={() => togglePinNote(selectedNote.id)}
+                    className={`planner-btn border px-3 py-1.5 text-[12px] ${
                       selectedNote.pinned
-                        ? 'border-[#DDD5F5] bg-[#EFEBF9] text-[#5A42A8] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                        : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
+                        ? 'border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                        : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Pin className="h-3.5 w-3.5" />
@@ -335,19 +333,21 @@ export function NotesView() {
                   </button>
 
                   {confirmDeleteId === selectedNote.id ? (
-                    <div className="flex items-center gap-1.5 rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-2.5 py-1 dark:border-[#4F3143] dark:bg-[#382330]">
-                      <span className="text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">Delete?</span>
+                    <div className="flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-2.5 py-1">
+                      <span className="text-[12px] font-medium text-[var(--semantic-danger-text)]">
+                        Delete?
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleDelete(selectedNote.id)}
-                        className="rounded-lg bg-[#A13E65] px-2 py-1 text-[11px] font-medium text-white"
+                        className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-text)] px-2 py-1 text-[11px] font-medium text-white"
                       >
                         Yes
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-lg px-1.5 py-1 text-[11px] text-[#5B556B] dark:text-[#D5D1E0]"
+                        className="rounded-[var(--radius-sm)] px-1.5 py-1 text-[11px] text-[var(--text-secondary)]"
                       >
                         No
                       </button>
@@ -356,7 +356,7 @@ export function NotesView() {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(selectedNote.id)}
-                      className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] px-3 py-1.5 text-[12px] font-medium text-[#A13E65] hover:bg-[#FAE8EF] dark:border-[#2C2F40] dark:text-[#F4B8CE] dark:hover:bg-[#382330] whitespace-nowrap"
+                      className="planner-btn border border-[var(--border-hairline)] px-3 py-1.5 text-[12px] text-[var(--semantic-danger-text)] hover:border-[var(--semantic-danger-border)] hover:bg-[var(--semantic-danger-soft)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete
@@ -368,16 +368,20 @@ export function NotesView() {
               {/* Metadata Row */}
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <label className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+                  <label
+                    htmlFor="note-category-input"
+                    className="text-[12px] font-medium text-[var(--text-muted)]"
+                  >
                     Category
                   </label>
                   <input
+                    id="note-category-input"
                     type="text"
                     value={selectedNote.category}
                     onChange={(e) => handleAutoUpdate(selectedNote.id, { category: e.target.value })}
                     list="note-categories"
                     placeholder="General"
-                    className="w-36 rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                    className="planner-input w-36 rounded-[var(--radius-sm)] px-2.5 py-1 text-[13px]"
                   />
                   <datalist id="note-categories">
                     {SUGGESTED_CATEGORIES.map((c) => (
@@ -398,18 +402,20 @@ export function NotesView() {
                 value={selectedNote.title}
                 onChange={(e) => handleAutoUpdate(selectedNote.id, { title: e.target.value })}
                 placeholder="Note title..."
-                className="mt-5 w-full bg-transparent text-[22px] font-semibold tracking-tight text-[#1E1B2E] outline-none placeholder:text-[#A49EB4] dark:text-[#F2F0F7]"
+                aria-label="Note title"
+                className="mt-5 w-full bg-transparent text-[22px] font-semibold tracking-tight text-[var(--text-primary)] outline-none placeholder:text-[var(--text-faint)]"
               />
               <textarea
                 value={selectedNote.content}
                 onChange={(e) => handleAutoUpdate(selectedNote.id, { content: e.target.value })}
                 placeholder="Write freely — your note saves automatically as you type..."
-                className="mt-3 min-h-[340px] w-full flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-[#3F3A4D] outline-none placeholder:text-[#A49EB4] dark:text-[#D5D1E0]"
+                aria-label="Note content"
+                className="mt-3 min-h-[340px] w-full flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-faint)]"
               />
             </div>
           )}
         </Card>
       </div>
-    </div>
+    </PageContainer>
   );
 }

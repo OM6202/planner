@@ -35,7 +35,7 @@ import { formatReadableDate } from '../../utils/dateUtils';
 import { formatINR } from '../../utils/travelUtils';
 import {
   CHART_COLORS,
-  KpiCard,
+  KpiStrip,
   LinearProgressBar,
   computeCompositeProductivityScore,
   formatShortAxisDate,
@@ -52,42 +52,42 @@ interface ActivityItem {
 
 const ACTIVITY_META: Record<
   ActivityItem['kind'],
-  { label: string; icon: React.ComponentType<{ className?: string }>; bg: string }
+  { label: string; icon: React.ComponentType<{ className?: string }>; tone: string }
 > = {
   task: {
     label: 'Task',
     icon: CheckCircle2,
-    bg: 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]',
+    tone: 'text-[var(--accent-brand-icon)]',
   },
   study: {
     label: 'Study',
     icon: Clock,
-    bg: 'bg-[#E5F1FA] text-[#2F6A9E] dark:bg-[#1E2E3F] dark:text-[#98C8F2]',
+    tone: 'text-[var(--semantic-info-text)]',
   },
   habit: {
     label: 'Habit',
     icon: Flame,
-    bg: 'bg-[#E3F4EC] text-[#257355] dark:bg-[#1D322B] dark:text-[#92DFC0]',
+    tone: 'text-[var(--semantic-success-text)]',
   },
   workout: {
     label: 'Workout',
     icon: Dumbbell,
-    bg: 'bg-[#FAE8EF] text-[#A13E65] dark:bg-[#382330] dark:text-[#F4B8CE]',
+    tone: 'text-[var(--semantic-danger-text)]',
   },
   finance: {
     label: 'Finance',
     icon: Wallet,
-    bg: 'bg-[#F7F0DF] text-[#855F1F] dark:bg-[#332B1F] dark:text-[#EED096]',
+    tone: 'text-[var(--semantic-warning-text)]',
   },
   journal: {
     label: 'Journal',
     icon: NotebookPen,
-    bg: 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]',
+    tone: 'text-[var(--accent-brand-icon)]',
   },
   travel: {
     label: 'Travel',
     icon: Plane,
-    bg: 'bg-[#E5F1FA] text-[#2F6A9E] dark:bg-[#1E2E3F] dark:text-[#98C8F2]',
+    tone: 'text-[var(--semantic-info-text)]',
   },
 };
 
@@ -244,47 +244,47 @@ export function AnalyticsOverviewTab({
 
   return (
     <div className="space-y-6">
-      {/* Top KPI Row */}
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
-        <KpiCard
-          label="Productivity score"
-          value={scoreInfo.score !== null ? `${scoreInfo.score}` : '—'}
-          subtext={
-            scoreInfo.score !== null
-              ? `Across ${scoreInfo.components.length} active domains`
-              : 'No data in range'
-          }
-          icon={Activity}
-          tone="lavender"
-        />
-        <KpiCard
-          label="Completed tasks"
-          value={productivity.completedTasks}
-          subtext={
-            productivity.totalTasks > 0
-              ? `${Math.round(productivity.completionRate)}% of ${productivity.totalTasks} tasks`
-              : 'No tasks in range'
-          }
-          icon={CheckCircle2}
-          tone="sky"
-        />
-        <KpiCard
-          label="Study hours"
-          value={`${study.totalFocusHours.toFixed(1)}h`}
-          subtext={`${study.totalSessions} session${study.totalSessions === 1 ? '' : 's'} logged`}
-          icon={Clock}
-          tone="mint"
-        />
-        <KpiCard
-          label="Habit consistency"
-          value={`${Math.round(habits.overallConsistencyRate)}%`}
-          subtext={`${habits.totalCompletionsInRange} check-ins`}
-          icon={Flame}
-          tone="pink"
-        />
-      </div>
+      {/* Unified KPI Strip */}
+      <KpiStrip
+        items={[
+          {
+            label: 'Productivity score',
+            value: scoreInfo.score !== null ? `${scoreInfo.score}` : '—',
+            subtext:
+              scoreInfo.score !== null
+                ? `Across ${scoreInfo.components.length} active domains`
+                : 'No data in range',
+            icon: Activity,
+            tone: 'lavender',
+          },
+          {
+            label: 'Completed tasks',
+            value: productivity.completedTasks,
+            subtext:
+              productivity.totalTasks > 0
+                ? `${Math.round(productivity.completionRate)}% of ${productivity.totalTasks} tasks`
+                : 'No tasks in range',
+            icon: CheckCircle2,
+            tone: 'sky',
+          },
+          {
+            label: 'Study hours',
+            value: `${study.totalFocusHours.toFixed(1)}h`,
+            subtext: `${study.totalSessions} session${study.totalSessions === 1 ? '' : 's'} logged`,
+            icon: Clock,
+            tone: 'mint',
+          },
+          {
+            label: 'Habit consistency',
+            value: `${Math.round(habits.overallConsistencyRate)}%`,
+            subtext: `${habits.totalCompletionsInRange} check-ins`,
+            icon: Flame,
+            tone: 'pink',
+          },
+        ]}
+      />
 
-      {/* Productivity Score + Momentum Chart */}
+      {/* Productivity Score Breakdown + Daily Momentum Chart */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader
@@ -293,11 +293,12 @@ export function AnalyticsOverviewTab({
           />
           {scoreInfo.score === null ? (
             <EmptyState
+              compact
               title="Not enough activity yet"
               description="Complete tasks, habits, study blocks, or update goals to generate your composite score."
             />
           ) : (
-            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
               <div className="shrink-0">
                 <ProgressRing
                   percentage={scoreInfo.score}
@@ -311,13 +312,13 @@ export function AnalyticsOverviewTab({
                 {scoreInfo.components.map((comp) => (
                   <div key={comp.label}>
                     <div className="mb-1 flex items-center justify-between text-[12.5px]">
-                      <span className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                      <span className="font-medium text-[var(--text-primary)]">
                         {comp.label}{' '}
-                        <span className="text-[11px] font-normal text-[#7B758A] dark:text-[#8E89A3]">
+                        <span className="font-normal text-[var(--text-muted)]">
                           ({comp.weight}%)
                         </span>
                       </span>
-                      <span className="font-mono text-[12px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
+                      <span className="font-mono text-[12px] font-semibold text-[var(--text-primary)] tabular-nums">
                         {comp.score}%
                       </span>
                     </div>
@@ -333,9 +334,7 @@ export function AnalyticsOverviewTab({
                               : CHART_COLORS.honey
                       }
                     />
-                    <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-                      {comp.detail}
-                    </p>
+                    <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">{comp.detail}</p>
                   </div>
                 ))}
               </div>
@@ -349,10 +348,13 @@ export function AnalyticsOverviewTab({
             subtitle={`Completed tasks and habits in ${analytics.range.label.toLowerCase()}`}
           />
           {!hasMomentumActivity ? (
-            <EmptyState
-              title="No daily trend data in this range"
-              description="Try expanding the date filter or logging tasks, habits, and study sessions."
-            />
+            <div className="flex h-[240px] items-center justify-center">
+              <EmptyState
+                compact
+                title="No daily trend data in this range"
+                description="Try expanding the date filter or logging tasks, habits, and study sessions."
+              />
+            </div>
           ) : (
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -386,7 +388,7 @@ export function AnalyticsOverviewTab({
                     name="Tasks completed"
                     stroke={CHART_COLORS.lavender}
                     fill={CHART_COLORS.lavender}
-                    fillOpacity={0.18}
+                    fillOpacity={0.16}
                     strokeWidth={2.2}
                   />
                   <Area
@@ -395,7 +397,7 @@ export function AnalyticsOverviewTab({
                     name="Habits done"
                     stroke={CHART_COLORS.mint}
                     fill={CHART_COLORS.mint}
-                    fillOpacity={0.14}
+                    fillOpacity={0.12}
                     strokeWidth={2.2}
                   />
                 </AreaChart>
@@ -405,97 +407,99 @@ export function AnalyticsOverviewTab({
         </Card>
       </div>
 
-      {/* Domain Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => onSelectTab('finance')}
-          className="planner-card p-5 text-left transition-colors hover:border-[#D5C9EE] dark:hover:border-[#413863]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
-              Financial summary
-            </span>
-            <Wallet className="h-4 w-4 text-[#A67B2F] dark:text-[#EED096]" />
-          </div>
-          <p className="mt-2 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {finance.netSavingsFormatted}
-          </p>
-          <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
-            In: {finance.totalIncomeFormatted} · Out: {finance.totalExpensesFormatted}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-            Travel separate: {travel.totalTravelExpensesFormatted}
-          </p>
-        </button>
+      {/* Unified Domain Summary Strip (clickable drill-down) */}
+      <section className="planner-card overflow-hidden">
+        <div className="grid grid-cols-1 gap-px bg-[var(--divider)] sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => onSelectTab('finance')}
+            className="flex flex-col bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                Financial summary
+              </span>
+              <Wallet className="h-4 w-4 text-[var(--semantic-warning-text)]" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-mono text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+              {finance.netSavingsFormatted}
+            </p>
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+              In: {finance.totalIncomeFormatted} · Out: {finance.totalExpensesFormatted}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+              Travel separate: {travel.totalTravelExpensesFormatted}
+            </p>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onSelectTab('health')}
-          className="planner-card p-5 text-left transition-colors hover:border-[#D5C9EE] dark:hover:border-[#413863]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
-              Workout summary
-            </span>
-            <Dumbbell className="h-4 w-4 text-[#C0567E] dark:text-[#F4B8CE]" />
-          </div>
-          <p className="mt-2 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {health.totalWorkouts} workout{health.totalWorkouts === 1 ? '' : 's'}
-          </p>
-          <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
-            {health.totalWorkoutMinutes} min total · {health.workoutFrequencyPerWeek.toFixed(1)}/wk
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-            {health.loggedDays} health day{health.loggedDays === 1 ? '' : 's'} logged
-          </p>
-        </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('health')}
+            className="flex flex-col bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                Workout summary
+              </span>
+              <Dumbbell className="h-4 w-4 text-[var(--semantic-danger-text)]" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-mono text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+              {health.totalWorkouts} workout{health.totalWorkouts === 1 ? '' : 's'}
+            </p>
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+              {health.totalWorkoutMinutes} min total · {health.workoutFrequencyPerWeek.toFixed(1)}/wk
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+              {health.loggedDays} health day{health.loggedDays === 1 ? '' : 's'} logged
+            </p>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onSelectTab('habits')}
-          className="planner-card p-5 text-left transition-colors hover:border-[#D5C9EE] dark:hover:border-[#413863]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
-              Goals & reading
-            </span>
-            <Target className="h-4 w-4 text-[#3F7FB8] dark:text-[#98C8F2]" />
-          </div>
-          <p className="mt-2 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {Math.round(goals.averageProgress)}% goals
-          </p>
-          <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
-            {goals.completedGoals} done · {goals.activeGoals} active
-          </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-            <BookOpen className="h-3 w-3" />
-            {reading.completedBooks} finished · {reading.currentlyReadingBooks} reading
-          </p>
-        </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('habits')}
+            className="flex flex-col bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                Goals & reading
+              </span>
+              <Target className="h-4 w-4 text-[var(--semantic-info-text)]" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-mono text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+              {Math.round(goals.averageProgress)}% goals
+            </p>
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+              {goals.completedGoals} done · {goals.activeGoals} active
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
+              <BookOpen className="h-3 w-3" aria-hidden="true" />
+              {reading.completedBooks} finished · {reading.currentlyReadingBooks} reading
+            </p>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onSelectTab('garden')}
-          className="planner-card p-5 text-left transition-colors hover:border-[#D5C9EE] dark:hover:border-[#413863]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
-              Garden progress
-            </span>
-            <Sprout className="h-4 w-4 text-[#2F8D6A] dark:text-[#92DFC0]" />
-          </div>
-          <p className="mt-2 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            Level {gamification.level}
-          </p>
-          <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
-            {gamification.currentXP} XP · {gamification.dewDrops} Dew Drops
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-            {gamification.unlockedBadgesCount}/{gamification.totalBadgesCount} badges unlocked
-          </p>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => onSelectTab('garden')}
+            className="flex flex-col bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                Garden progress
+              </span>
+              <Sprout className="h-4 w-4 text-[var(--semantic-success-text)]" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-mono text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+              Level {gamification.level}
+            </p>
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
+              {gamification.currentXP} XP · {gamification.dewDrops} Dew Drops
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+              {gamification.unlockedBadgesCount}/{gamification.totalBadgesCount} badges unlocked
+            </p>
+          </button>
+        </div>
+      </section>
 
       {/* Recent Activity */}
       <Card>
@@ -505,30 +509,25 @@ export function AnalyticsOverviewTab({
         />
         {recentActivity.length === 0 ? (
           <EmptyState
+            compact
             title="No recorded activity in this range"
             description="Complete a task, habit, workout, study session, journal entry, or transaction to see it appear here."
           />
         ) : (
-          <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
+          <ul className="divide-y divide-[var(--divider)]">
             {recentActivity.map((item) => {
               const meta = ACTIVITY_META[item.kind];
               const Icon = meta.icon;
               return (
-                <li key={item.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1">
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.bg}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
+                <li key={item.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <Icon className={`h-4 w-4 shrink-0 ${meta.tone}`} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
+                    <p className="truncate text-[13.5px] font-medium text-[var(--text-primary)]">
                       {item.title}
                     </p>
-                    <p className="truncate text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-                      {item.meta}
-                    </p>
+                    <p className="truncate text-[12px] text-[var(--text-muted)]">{item.meta}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11.5px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
+                  <span className="shrink-0 font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
                     {formatReadableDate(item.date, false)}
                   </span>
                 </li>

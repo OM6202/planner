@@ -27,7 +27,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { id: 'journal', label: 'Journal', section: 'Workspace', description: 'Reflect on your days, moods, and small wins.' },
   { id: 'finance', label: 'Finance Tracker', section: 'Workspace', description: 'Track monthly income, expenses, and savings goals.' },
   { id: 'travel', label: 'Travel Planner', section: 'Workspace', description: 'Map out 2027 trips, bookings, and budgets.' },
-  { id: 'statistics', label: 'Statistics', section: 'Workspace', description: 'Visual trends across your tasks, habits, and focus.' },
+  { id: 'statistics', label: 'Analytics Hub', section: 'Workspace', description: 'Analytics, reports, visual trends, and AI insights across your planner.' },
   { id: 'settings', label: 'Settings', section: 'Workspace', description: 'Theme, profile, backups, and workspace preferences.' },
 ];
 

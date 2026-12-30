@@ -25,11 +25,11 @@ export function CardHeader({
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="text-[16px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+        <h2 className="text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
           {title}
         </h2>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] text-[#7B758A] dark:text-[#8E89A3]">{subtitle}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-[var(--text-muted)]">{subtitle}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -42,21 +42,33 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  actionVariant = 'primary',
+  compact = false,
 }: {
   title: string;
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionVariant?: 'primary' | 'secondary';
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
-      <p className="text-[15px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-[#7B758A] dark:text-[#8E89A3]">{description}</p>
+    <div
+      className={`flex flex-col items-center justify-center text-center ${
+        compact ? 'py-7' : 'py-10'
+      }`}
+    >
+      <p className="text-[14.5px] font-medium text-[var(--text-primary)]">{title}</p>
+      <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-[var(--text-muted)]">
+        {description}
+      </p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0] whitespace-nowrap"
+          className={`planner-btn mt-4 ${
+            actionVariant === 'secondary' ? 'planner-btn-secondary' : 'planner-btn-primary'
+          }`}
         >
           {actionLabel}
         </button>
@@ -91,25 +103,25 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1B2E]/35 p-4 backdrop-blur-[2px] dark:bg-black/60"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] p-4 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className={`view-enter max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-[#E6E2D8] bg-white p-6 shadow-xl dark:border-[#2C2F40] dark:bg-[#1C1E2A]`}
+        className={`view-enter max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-[var(--radius-modal)] border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] p-6 shadow-[var(--shadow-modal)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between gap-4">
-          <h3 className="text-[18px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
+          <h3 className="text-[18px] font-semibold tracking-tight text-[var(--text-primary)]">
             {title}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7B758A] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+            className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.97]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -140,13 +152,14 @@ export function PastelColorPicker({
             onClick={() => onChange(c)}
             aria-label={PASTEL_STYLES[c].label}
             title={PASTEL_STYLES[c].label}
-            className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+            aria-pressed={active}
+            className={`flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-[12px] font-medium transition-colors duration-[var(--duration-fast)] active:scale-[0.98] whitespace-nowrap ${
               active
                 ? `${PASTEL_STYLES[c].softBg} ${PASTEL_STYLES[c].softText} ${PASTEL_STYLES[c].borderSoft}`
-                : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
+                : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span className={`h-2.5 w-2.5 rounded-full ${PASTEL_STYLES[c].dot}`} />
+            <span className={`h-2.5 w-2.5 rounded-full ${PASTEL_STYLES[c].dot}`} aria-hidden="true" />
             {PASTEL_STYLES[c].label}
           </button>
         );

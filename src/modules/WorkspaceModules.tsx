@@ -27,8 +27,10 @@ import {
   parseTimeToMinutes,
 } from '../utils/dateUtils';
 import { Card, CardHeader, EmptyState } from '../components/ui/Card';
+import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 import { PomodoroTimer } from '../components/study/PomodoroTimer';
 import { AnalyticsHubView } from './AnalyticsHubView';
+import { computeGoalAnalytics, isValidAnalyticsISODate } from '../utils/analyticsUtils';
 
 const TIMELINE_START_HOUR = 5; // 5 AM
 const TIMELINE_END_HOUR = 24; // 12 AM (midnight)
@@ -430,166 +432,155 @@ export function DailyPlannerView({
     : null;
 
   return (
-    <div className="view-enter mx-auto max-w-[1140px] space-y-6">
-      {/* Header + Date Selector */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-              Daily Planner
-            </h1>
-            <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
-              Plan any day into focused hourly blocks from 5 AM to 12 AM.
-            </p>
-          </div>
-          {loadingDate && (
-            <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#7B758A] dark:text-[#8E89A3]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#735BC4] dark:text-[#B9A7F8]" />
-              Loading day...
-            </span>
-          )}
-        </div>
-
-        {/* Date Selector Bar */}
-        <Card className="p-4 sm:p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <PageContainer size="default">
+      {/* Editorial Header with Integrated Date Controls */}
+      <div className="space-y-3">
+        <WorkspaceHeader
+          editorial
+          eyebrow={`${relativeTag ? `${relativeTag} · ` : ''}${formatFullDateHeading(selectedDate)}`}
+          title="Daily Planner"
+          description="Plan your day in calm hourly blocks from 5 AM to 12 AM."
+          action={
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigateToDate(addDaysISO(selectedDate, -1))}
-                aria-label="Previous day"
-                title="Previous day"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+              {loadingDate && (
+                <span className="inline-flex items-center gap-1.5 pr-1 text-[12px] text-[var(--text-muted)]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-brand-icon)]" />
+                  Loading...
+                </span>
+              )}
 
-              <input
-                type="date"
-                value={dateInput}
-                onChange={(e) => handleDateInputChange(e.target.value)}
-                aria-label="Select planner date"
-                className={`h-9 min-w-[148px] rounded-xl border bg-[#FAF9F6] px-3 font-mono text-[13px] text-[#1E1B2E] focus:outline-none dark:bg-[#13141B] dark:text-[#F2F0F7] ${
-                  dateError
-                    ? 'border-[#C0567E]'
-                    : isToday
-                      ? 'border-[#735BC4] dark:border-[#9E8CE8]'
-                      : 'border-[#E6E2D8] dark:border-[#2C2F40]'
-                }`}
-              />
-
-              <button
-                type="button"
-                onClick={() => navigateToDate(addDaysISO(selectedDate, 1))}
-                aria-label="Next day"
-                title="Next day"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+              <div
+                role="group"
+                aria-label="Date navigation"
+                className="flex flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
               >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToDate(addDaysISO(selectedDate, -1))}
+                  aria-label="Previous day"
+                  title="Previous day"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                <input
+                  type="date"
+                  value={dateInput}
+                  onChange={(e) => handleDateInputChange(e.target.value)}
+                  aria-label="Select planner date"
+                  className={`h-8 min-w-[138px] rounded-[var(--radius-sm)] border bg-[var(--bg-canvas)] px-2.5 font-mono text-[12.5px] text-[var(--text-primary)] tabular-nums transition-colors duration-[var(--duration-fast)] focus:border-[var(--accent-brand)] focus:outline-none ${
+                    dateError
+                      ? 'border-[var(--semantic-danger)]'
+                      : isToday
+                        ? 'border-[var(--accent-brand-border)]'
+                        : 'border-[var(--border-subtle)]'
+                  }`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => navigateToDate(addDaysISO(selectedDate, 1))}
+                  aria-label="Next day"
+                  title="Next day"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => navigateToDate(todayISO)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                  isToday
-                    ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
-                    : 'border border-[#E6E2D8] bg-[#FAF9F6] text-[#5B556B] hover:bg-[#EFEBF9] hover:text-[#4C3696] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#2A2542] dark:hover:text-[#DCD3FC]'
+                className={`planner-btn h-10 px-3.5 text-[13px] ${
+                  isToday ? 'planner-btn-secondary border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]' : 'planner-btn-secondary'
                 }`}
               >
                 <CalendarDays className="h-3.5 w-3.5" />
                 Today
               </button>
             </div>
+          }
+        />
 
-            <div className="flex flex-wrap items-center gap-2 md:justify-end">
-              <span className="font-display text-[15px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
-                {formatFullDateHeading(selectedDate)}
+        {(dateError || dateLoadError) && (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--semantic-danger-text)]"
+          >
+            {dateError || dateLoadError}
+          </div>
+        )}
+      </div>
+
+      {/* Single-Surface Daily Summary Strip */}
+      <section aria-label="Daily overview" className="planner-card overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="border-r border-b border-[var(--divider)] p-4 lg:border-b-0">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Planned</p>
+            <p className="mt-1 font-mono text-[20px] font-semibold leading-none text-[var(--text-primary)] tabular-nums">
+              {formatDurationCompact(summary.plannedMinutes)}
+            </p>
+          </div>
+          <div className="border-b border-[var(--divider)] p-4 sm:border-r lg:border-b-0">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Completed</p>
+            <p className="mt-1 font-mono text-[20px] font-semibold leading-none text-[var(--semantic-success-text)] tabular-nums">
+              {formatDurationCompact(summary.completedMinutes)}
+            </p>
+          </div>
+          <div className="border-r border-b border-[var(--divider)] p-4 lg:border-b-0">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Remaining</p>
+            <p className="mt-1 font-mono text-[20px] font-semibold leading-none text-[var(--semantic-info-text)] tabular-nums">
+              {formatDurationCompact(summary.remainingMinutes)}
+            </p>
+          </div>
+          <div className="border-b border-[var(--divider)] p-4 sm:border-r sm:border-b-0">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Activities</p>
+            <p className="mt-1 font-mono text-[20px] font-semibold leading-none text-[var(--text-primary)] tabular-nums">
+              {summary.completedCount}
+              <span className="text-[14px] font-normal text-[var(--text-muted)]">
+                /{summary.totalCount}
               </span>
-              {relativeTag && (
-                <span
-                  className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                    isToday
-                      ? 'bg-[#EFEBF9] text-[#4C3696] dark:bg-[#2A2542] dark:text-[#DCD3FC]'
-                      : 'bg-[#F2F0EA] text-[#5B556B] dark:bg-[#242736] dark:text-[#B8B3C8]'
-                  }`}
-                >
-                  {relativeTag}
-                </span>
-              )}
+            </p>
+          </div>
+          <div className="col-span-2 p-4 sm:col-span-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12px] font-medium text-[var(--text-muted)]">Completion</p>
+              <span className="font-mono text-[13px] font-semibold text-[var(--accent-brand-text)] tabular-nums">
+                {summary.completionPct}%
+              </span>
+            </div>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+              <div
+                className="dashboard-bar-fill h-full rounded-full bg-[var(--accent-brand)]"
+                style={{ width: `${summary.completionPct}%` }}
+              />
             </div>
           </div>
-          {dateError && (
-            <p role="alert" className="mt-2 text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">
-              {dateError}
-            </p>
-          )}
-          {dateLoadError && (
-            <p role="alert" className="mt-2 text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">
-              {dateLoadError}
-            </p>
-          )}
-        </Card>
-      </div>
-
-      {/* Daily Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="planner-card p-4">
-          <p className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">Planned hours</p>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {formatDurationCompact(summary.plannedMinutes)}
-          </p>
         </div>
-        <div className="planner-card p-4">
-          <p className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">Completed hours</p>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#2F8D6A] tabular-nums dark:text-[#9BE0C4]">
-            {formatDurationCompact(summary.completedMinutes)}
-          </p>
-        </div>
-        <div className="planner-card p-4">
-          <p className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">Remaining hours</p>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#3F7FB8] tabular-nums dark:text-[#A9D1F5]">
-            {formatDurationCompact(summary.remainingMinutes)}
-          </p>
-        </div>
-        <div className="planner-card p-4">
-          <p className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">Activities</p>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {summary.completedCount} / {summary.totalCount}
-          </p>
-        </div>
-        <div className="planner-card col-span-2 p-4 sm:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[12px] font-medium text-[#7B758A] dark:text-[#8E89A3]">Completion</p>
-            <span className="font-mono text-[13px] font-semibold text-[#735BC4] tabular-nums dark:text-[#CFC3FA]">
-              {summary.completionPct}%
-            </span>
-          </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#262939]">
-            <div
-              className="h-full rounded-full bg-[#735BC4] transition-all duration-300"
-              style={{ width: `${summary.completionPct}%` }}
-            />
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Add Activity + Timeline / List */}
         <Card className="min-w-0 lg:col-span-8">
           <CardHeader
             title={`Schedule for ${relativeTag ?? formatReadableDate(selectedDate, true)}`}
             subtitle="5:00 AM – 12:00 AM hourly timeline"
             action={
-              <div className="inline-flex items-center rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-0.5 dark:border-[#2C2F40] dark:bg-[#13141B]">
+              <div
+                role="group"
+                aria-label="Schedule view mode"
+                className="inline-flex items-center gap-0.5 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1"
+              >
                 <button
                   type="button"
                   onClick={() => setViewMode('timeline')}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  aria-pressed={viewMode === 'timeline'}
+                  className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium transition-colors duration-[var(--duration-fast)] whitespace-nowrap ${
                     viewMode === 'timeline'
-                      ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
-                      : 'text-[#7B758A] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:text-[#F2F0F7]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Clock className="h-3.5 w-3.5" />
@@ -598,10 +589,11 @@ export function DailyPlannerView({
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  aria-pressed={viewMode === 'list'}
+                  className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium transition-colors duration-[var(--duration-fast)] whitespace-nowrap ${
                     viewMode === 'list'
-                      ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
-                      : 'text-[#7B758A] hover:text-[#1E1B2E] dark:text-[#8E89A3] dark:hover:text-[#F2F0F7]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <List className="h-3.5 w-3.5" />
@@ -611,8 +603,11 @@ export function DailyPlannerView({
             }
           />
 
-          {/* Add Activity Form */}
-          <form onSubmit={handleAdd} className="mb-3 space-y-2.5 rounded-2xl border border-[#ECE8DF] bg-[#FAF9F6]/70 p-3.5 dark:border-[#262939] dark:bg-[#13141B]/70">
+          {/* Add Activity Composer */}
+          <form
+            onSubmit={handleAdd}
+            className="mb-4 space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+          >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
               <input
                 type="text"
@@ -621,9 +616,9 @@ export function DailyPlannerView({
                   setTitle(e.target.value);
                   if (blockError) setBlockError('');
                 }}
-                placeholder="Add an activity title..."
+                placeholder="Add a focused time block..."
                 aria-label="Activity title"
-                className="min-w-0 rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2 text-[13.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-6 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                className="planner-input h-9.5 py-0 text-[13.5px] sm:col-span-6"
               />
               <input
                 type="date"
@@ -633,13 +628,13 @@ export function DailyPlannerView({
                   if (blockError) setBlockError('');
                 }}
                 aria-label="Activity date"
-                className="min-w-0 rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-3 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                className="planner-input h-9.5 py-0 font-mono text-[12.5px] tabular-nums sm:col-span-3"
               />
               <select
                 value={blockColor}
                 onChange={(e) => setBlockColor(e.target.value as PastelColor)}
                 aria-label="Activity color"
-                className="min-w-0 rounded-xl border border-[#E6E2D8] bg-white px-2.5 py-2 text-[13px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-3 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                className="planner-input h-9.5 py-0 text-[13px] sm:col-span-3"
               >
                 <option value="sky">Blue</option>
                 <option value="lavender">Lavender</option>
@@ -649,9 +644,12 @@ export function DailyPlannerView({
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-1.5">
-                <label htmlFor="dp-start" className="text-[11.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+                <label
+                  htmlFor="dp-start"
+                  className="text-[12px] font-medium text-[var(--text-muted)]"
+                >
                   Start
                 </label>
                 <input
@@ -662,12 +660,15 @@ export function DailyPlannerView({
                     setStartTime(e.target.value);
                     if (blockError) setBlockError('');
                   }}
-                  className="rounded-xl border border-[#E6E2D8] bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                  className="planner-input h-9 w-auto py-0 px-2.5 font-mono text-[12.5px] tabular-nums"
                 />
               </div>
 
               <div className="flex items-center gap-1.5">
-                <label htmlFor="dp-end" className="text-[11.5px] font-medium text-[#7B758A] dark:text-[#8E89A3]">
+                <label
+                  htmlFor="dp-end"
+                  className="text-[12px] font-medium text-[var(--text-muted)]"
+                >
                   End
                 </label>
                 <input
@@ -678,13 +679,13 @@ export function DailyPlannerView({
                     setEndTime(e.target.value);
                     if (blockError) setBlockError('');
                   }}
-                  className="rounded-xl border border-[#E6E2D8] bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                  className="planner-input h-9 w-auto py-0 px-2.5 font-mono text-[12.5px] tabular-nums"
                 />
               </div>
 
               <button
                 type="submit"
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0] whitespace-nowrap"
+                className="planner-btn planner-btn-primary ml-auto h-9 px-4 text-[13px]"
               >
                 <Plus className="h-4 w-4" />
                 Add activity
@@ -692,19 +693,22 @@ export function DailyPlannerView({
             </div>
 
             {blockError && (
-              <p role="alert" className="text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">
+              <p
+                role="alert"
+                className="text-[12px] font-medium text-[var(--semantic-danger-text)]"
+              >
                 {blockError}
               </p>
             )}
           </form>
 
-          {/* Inline Edit Panel (works smoothly from both Timeline and List views) */}
+          {/* Inline Edit Panel */}
           {editingBlock && (
             <form
               onSubmit={handleSaveEditBlock}
-              className="mb-4 space-y-2.5 rounded-2xl border border-[#DDD5F5] bg-[#EFEBF9]/60 p-3.5 dark:border-[#3D3560] dark:bg-[#2A2542]/60"
+              className="mb-4 space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)]/70 p-3.5"
             >
-              <p className="text-[12px] font-semibold text-[#4C3696] dark:text-[#DCD3FC]">
+              <p className="text-[12px] font-semibold text-[var(--accent-brand-text)]">
                 Editing activity
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
@@ -716,7 +720,7 @@ export function DailyPlannerView({
                     if (editError) setEditError('');
                   }}
                   aria-label="Edit activity title"
-                  className="min-w-0 rounded-xl border border-[#DDD5F5] bg-white px-3 py-1.5 text-[13.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-6 dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                  className="planner-input h-9 bg-[var(--bg-surface)] py-0 text-[13.5px] sm:col-span-6"
                 />
                 <input
                   type="date"
@@ -726,13 +730,13 @@ export function DailyPlannerView({
                     if (editError) setEditError('');
                   }}
                   aria-label="Edit activity date"
-                  className="min-w-0 rounded-xl border border-[#DDD5F5] bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-3 dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                  className="planner-input h-9 bg-[var(--bg-surface)] py-0 font-mono text-[12.5px] tabular-nums sm:col-span-3"
                 />
                 <select
                   value={editColor}
                   onChange={(e) => setEditColor(e.target.value as PastelColor)}
                   aria-label="Edit activity color"
-                  className="min-w-0 rounded-xl border border-[#DDD5F5] bg-white px-2.5 py-1.5 text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none sm:col-span-3 dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                  className="planner-input h-9 bg-[var(--bg-surface)] py-0 text-[12.5px] sm:col-span-3"
                 >
                   <option value="sky">Blue</option>
                   <option value="lavender">Lavender</option>
@@ -741,29 +745,41 @@ export function DailyPlannerView({
                   <option value="honey">Cream</option>
                 </select>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">Start</span>
+                  <label
+                    htmlFor="dp-edit-start"
+                    className="text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    Start
+                  </label>
                   <input
+                    id="dp-edit-start"
                     type="time"
                     value={editStartTime}
                     onChange={(e) => {
                       setEditStartTime(e.target.value);
                       if (editError) setEditError('');
                     }}
-                    className="rounded-xl border border-[#DDD5F5] bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                    className="planner-input h-8.5 w-auto bg-[var(--bg-surface)] py-0 px-2.5 font-mono text-[12.5px] tabular-nums"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11.5px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">End</span>
+                  <label
+                    htmlFor="dp-edit-end"
+                    className="text-[12px] font-medium text-[var(--text-secondary)]"
+                  >
+                    End
+                  </label>
                   <input
+                    id="dp-edit-end"
                     type="time"
                     value={editEndTime}
                     onChange={(e) => {
                       setEditEndTime(e.target.value);
                       if (editError) setEditError('');
                     }}
-                    className="rounded-xl border border-[#DDD5F5] bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#F2F0F7]"
+                    className="planner-input h-8.5 w-auto bg-[var(--bg-surface)] py-0 px-2.5 font-mono text-[12.5px] tabular-nums"
                   />
                 </div>
                 <div className="ml-auto flex gap-2">
@@ -773,20 +789,23 @@ export function DailyPlannerView({
                       setEditingBlockId(null);
                       setEditError('');
                     }}
-                    className="rounded-xl border border-[#DDD5F5] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#5B556B] dark:border-[#3D3560] dark:bg-[#1C1E2A] dark:text-[#B8B3C8]"
+                    className="planner-btn planner-btn-secondary h-8.5 px-3 text-[12.5px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#735BC4] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#6149B0]"
+                    className="planner-btn planner-btn-primary h-8.5 px-3.5 text-[12.5px]"
                   >
                     Save changes
                   </button>
                 </div>
               </div>
               {editError && (
-                <p role="alert" className="text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE]">
+                <p
+                  role="alert"
+                  className="text-[12px] font-medium text-[var(--semantic-danger-text)]"
+                >
                   {editError}
                 </p>
               )}
@@ -796,28 +815,32 @@ export function DailyPlannerView({
           {/* Activities Content */}
           {dayActivities.length === 0 ? (
             <EmptyState
+              compact
               title={`No activities scheduled for ${relativeTag?.toLowerCase() ?? formatReadableDate(selectedDate, true)}`}
               description="Add a timed activity above to see it on your 5 AM – 12 AM schedule."
             />
           ) : viewMode === 'list' ? (
-            <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
+            <ul className="view-enter divide-y divide-[var(--divider)]">
               {dayActivities.map((b) => {
                 const st = PASTEL_STYLES[b.color];
                 const startMin = parseTimeToMinutes(b.time) ?? 9 * 60;
                 const durMin = parseDurationMinutes(b.duration);
                 const endLabel = formatTime12h(minutesToTime24(Math.min(1440, startMin + durMin)));
                 return (
-                  <li key={b.id} className="flex flex-wrap items-center gap-3 py-3.5 sm:flex-nowrap">
-                    <span className="w-[126px] shrink-0 font-mono text-[12px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
+                  <li
+                    key={b.id}
+                    className="group -mx-2 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] px-2 py-3.5 transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-canvas)] sm:flex-nowrap"
+                  >
+                    <span className="w-[132px] shrink-0 font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
                       {formatTime12h(b.time)} – {endLabel}
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleTimeBlock(b.id)}
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-[var(--duration-fast)] active:scale-[0.94] ${
                         b.done
-                          ? 'border-[#3E9B78] bg-[#3E9B78] text-white'
-                          : 'border-[#CBC5B8] dark:border-[#42465C]'
+                          ? 'border-[var(--semantic-success)] bg-[var(--semantic-success)] text-white'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-brand)]'
                       }`}
                       aria-label={b.done ? `Mark ${b.title} incomplete` : `Complete ${b.title}`}
                     >
@@ -826,14 +849,22 @@ export function DailyPlannerView({
                     <div className="min-w-0 flex-1">
                       <p
                         className={`truncate text-[14px] font-medium ${
-                          b.done ? 'text-[#8E889D] line-through' : 'text-[#1E1B2E] dark:text-[#F2F0F7]'
+                          b.done
+                            ? 'text-[var(--text-muted)] line-through'
+                            : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {b.title}
                       </p>
-                      <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-                        <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                        {formatDurationCompact(durMin)}
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
+                        <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
+                        <span className="font-mono tabular-nums">{formatDurationCompact(durMin)}</span>
+                        {b.done && (
+                          <>
+                            <span className="text-[var(--text-separator)]" aria-hidden="true">·</span>
+                            <span className="text-[var(--semantic-success-text)]">Done</span>
+                          </>
+                        )}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -841,27 +872,28 @@ export function DailyPlannerView({
                         type="button"
                         onClick={() => startEditBlock(b)}
                         aria-label={`Edit ${b.title}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                        title="Edit activity"
+                        className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96]"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
                       {confirmDeleteId === b.id ? (
-                        <div className="flex items-center gap-1 rounded-lg bg-[#FAE8EF] px-2 py-1 dark:bg-[#382330]">
+                        <div className="flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--semantic-danger-soft)] px-2.5 py-1">
                           <button
                             type="button"
                             onClick={() => {
                               deleteTimeBlock(b.id);
                               setConfirmDeleteId(null);
                             }}
-                            className="text-[11px] font-semibold text-[#A13E65] dark:text-[#F4B8CE]"
+                            className="text-[11.5px] font-semibold text-[var(--semantic-danger-text)]"
                           >
                             Yes
                           </button>
-                          <span className="text-[11px] text-[#7B758A]">/</span>
+                          <span className="text-[11px] text-[var(--text-faint)]">/</span>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="text-[11px] text-[#5B556B] dark:text-[#B8B3C8]"
+                            className="text-[11.5px] text-[var(--text-secondary)]"
                           >
                             No
                           </button>
@@ -871,7 +903,8 @@ export function DailyPlannerView({
                           type="button"
                           onClick={() => setConfirmDeleteId(b.id)}
                           aria-label={`Delete ${b.title}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330]"
+                          title="Delete activity"
+                          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)] active:scale-[0.96]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -882,12 +915,12 @@ export function DailyPlannerView({
               })}
             </ul>
           ) : (
-            <div className="space-y-3">
+            <div className="view-enter space-y-3">
               {/* Legacy activities ending before 5 AM */}
               {earlyBlocks.length > 0 && (
-                <div className="rounded-xl border border-[#EFECE4] bg-[#FAF9F6] p-3 dark:border-[#262939] dark:bg-[#13141B]">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#7B758A] dark:text-[#8E89A3]">
-                    Earlier than 5 AM
+                <div className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                  <p className="mb-2 text-[11.5px] font-medium text-[var(--text-muted)]">
+                    Earlier than 5:00 AM
                   </p>
                   <div className="space-y-2">
                     {earlyBlocks.map(({ block, startMin, durationMin }) => {
@@ -896,22 +929,29 @@ export function DailyPlannerView({
                       return (
                         <div
                           key={block.id}
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${st.softBg} ${st.borderSoft}`}
+                          className={`flex items-center gap-2.5 rounded-[var(--radius-md)] border px-3 py-2 ${st.softBg} ${st.borderSoft}`}
                         >
                           <button
                             type="button"
                             onClick={() => toggleTimeBlock(block.id)}
-                            className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border ${
-                              block.done ? 'border-[#3E9B78] bg-[#3E9B78] text-white' : 'border-[#CBC5B8] bg-white dark:bg-[#1C1E2A]'
+                            aria-label={block.done ? `Mark ${block.title} incomplete` : `Complete ${block.title}`}
+                            className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors duration-[var(--duration-fast)] ${
+                              block.done
+                                ? 'border-[var(--semantic-success)] bg-[var(--semantic-success)] text-white'
+                                : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                             }`}
                           >
                             {block.done && <Check className="h-3 w-3" />}
                           </button>
                           <div className="min-w-0 flex-1">
-                            <p className={`truncate text-[13px] font-medium ${block.done ? 'line-through opacity-70' : st.softText}`}>
+                            <p
+                              className={`truncate text-[13px] font-medium ${
+                                block.done ? 'text-[var(--text-muted)] line-through' : st.softText
+                              }`}
+                            >
                               {block.title}
                             </p>
-                            <p className="font-mono text-[11px] text-[#7B758A] tabular-nums dark:text-[#B8B3C8]">
+                            <p className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                               {formatTime12h(block.time)} – {endLabel} ({formatDurationCompact(durationMin)})
                             </p>
                           </div>
@@ -919,7 +959,7 @@ export function DailyPlannerView({
                             type="button"
                             onClick={() => startEditBlock(block)}
                             aria-label={`Edit ${block.title}`}
-                            className="rounded-lg p-1 text-[#5B556B] hover:bg-white/60 dark:text-[#D5D1E0]"
+                            className="rounded-[var(--radius-sm)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -927,7 +967,7 @@ export function DailyPlannerView({
                             type="button"
                             onClick={() => setConfirmDeleteId(block.id)}
                             aria-label={`Delete ${block.title}`}
-                            className="rounded-lg p-1 text-[#A13E65] hover:bg-white/60 dark:text-[#F4B8CE]"
+                            className="rounded-[var(--radius-sm)] p-1 text-[var(--semantic-danger-text)] hover:bg-[var(--bg-surface)]/70"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -939,7 +979,7 @@ export function DailyPlannerView({
               )}
 
               {/* 5 AM – 12 AM Hourly Timeline Grid */}
-              <div className="relative overflow-hidden rounded-2xl border border-[#ECE8DF] bg-[#FAF9F6]/50 dark:border-[#262939] dark:bg-[#13141B]/50">
+              <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70">
                 <div
                   className="relative w-full"
                   style={{ height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR) * HOUR_HEIGHT_PX + 24}px` }}
@@ -954,14 +994,14 @@ export function DailyPlannerView({
                         className="pointer-events-none absolute inset-x-0 flex items-start"
                         style={{ top: `${top}px` }}
                       >
-                        <span className="w-13 shrink-0 pr-2 text-right font-mono text-[10.5px] leading-none text-[#7B758A] tabular-nums sm:w-16 sm:pr-3 sm:text-[11px] dark:text-[#8E89A3]">
+                        <span className="w-13 shrink-0 -translate-y-1.5 pr-2 text-right font-mono text-[10.5px] leading-none text-[var(--text-muted)] tabular-nums sm:w-16 sm:pr-3 sm:text-[11px]">
                           {formatHourGutter(hour)}
                         </span>
                         <div className="relative flex-1">
-                          <div className="border-t border-[#E6E2D8] dark:border-[#262939]" />
+                          <div className="border-t border-[var(--border-hairline)]" />
                           {!isLast && (
                             <div
-                              className="border-t border-dashed border-[#EFECE4] dark:border-[#1E2130]"
+                              className="border-t border-dashed border-[var(--divider)]"
                               style={{ marginTop: `${HOUR_HEIGHT_PX / 2 - 1}px` }}
                             />
                           )}
@@ -984,6 +1024,7 @@ export function DailyPlannerView({
                       const endLabel = formatTime12h(minutesToTime24(Math.min(1440, endMin)));
                       const compact = heightPx < 54;
                       const isDeleting = confirmDeleteId === block.id;
+                      const isOverlapping = totalColumns > 1;
 
                       return (
                         <div
@@ -994,19 +1035,19 @@ export function DailyPlannerView({
                             left: `calc(${leftPct}% + 2px)`,
                             width: `calc(${widthPct}% - 4px)`,
                           }}
-                          className={`group absolute flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border px-2.5 py-1.5 shadow-2xs transition-shadow hover:z-20 hover:shadow-sm ${st.softBg} ${st.borderSoft} ${
-                            block.done ? 'opacity-70' : ''
-                          }`}
+                          className={`group absolute flex min-w-0 flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border px-2.5 py-1.5 transition-shadow duration-[var(--duration-fast)] hover:z-20 hover:shadow-[var(--shadow-card)] ${st.softBg} ${st.borderSoft} ${
+                            isOverlapping ? 'ring-1 ring-[var(--border-strong)]/25' : ''
+                          } ${block.done ? 'opacity-70' : ''}`}
                         >
                           <div className="flex min-w-0 items-start gap-2">
                             <button
                               type="button"
                               onClick={() => toggleTimeBlock(block.id)}
                               aria-label={block.done ? `Mark ${block.title} incomplete` : `Complete ${block.title}`}
-                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors duration-[var(--duration-fast)] active:scale-[0.94] ${
                                 block.done
-                                  ? 'border-[#3E9B78] bg-[#3E9B78] text-white'
-                                  : 'border-[#B8B2A5] bg-white/80 hover:border-[#735BC4] dark:border-[#4B4F66] dark:bg-[#1C1E2A]'
+                                  ? 'border-[var(--semantic-success)] bg-[var(--semantic-success)] text-white'
+                                  : 'border-[var(--border-strong)] bg-[var(--bg-surface)]/85 hover:border-[var(--accent-brand)]'
                               }`}
                             >
                               {block.done && <Check className="h-3 w-3" />}
@@ -1015,35 +1056,38 @@ export function DailyPlannerView({
                             <div className="min-w-0 flex-1">
                               <p
                                 className={`truncate text-[12.5px] font-semibold leading-tight sm:text-[13px] ${
-                                  block.done ? 'text-[#7B758A] line-through dark:text-[#9893AB]' : st.softText
+                                  block.done
+                                    ? 'text-[var(--text-muted)] line-through'
+                                    : st.softText
                                 }`}
                               >
                                 {block.title}
                               </p>
                               {!compact && (
-                                <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#5B556B] tabular-nums dark:text-[#C5C0D6]">
+                                <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--text-secondary)] tabular-nums">
                                   {formatTime12h(block.time)} – {endLabel} · {formatDurationCompact(durationMin)}
+                                  {isOverlapping ? ' · Overlap' : ''}
                                 </p>
                               )}
                             </div>
 
                             <div className="flex shrink-0 items-center gap-0.5">
                               {isDeleting ? (
-                                <div className="flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-0.5 text-[10.5px] dark:bg-[#1C1E2A]">
+                                <div className="flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--bg-surface)]/95 px-1.5 py-0.5 text-[10.5px]">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       deleteTimeBlock(block.id);
                                       setConfirmDeleteId(null);
                                     }}
-                                    className="font-semibold text-[#A13E65] dark:text-[#F4B8CE]"
+                                    className="font-semibold text-[var(--semantic-danger-text)]"
                                   >
                                     Yes
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="text-[#5B556B] dark:text-[#B8B3C8]"
+                                    className="text-[var(--text-secondary)]"
                                   >
                                     No
                                   </button>
@@ -1054,7 +1098,8 @@ export function DailyPlannerView({
                                     type="button"
                                     onClick={() => startEditBlock(block)}
                                     aria-label={`Edit ${block.title}`}
-                                    className="flex h-6 w-6 items-center justify-center rounded-md text-[#5B556B] hover:bg-white/70 dark:text-[#D5D1E0] dark:hover:bg-black/20"
+                                    title="Edit activity"
+                                    className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-surface)]/75 hover:text-[var(--text-primary)]"
                                   >
                                     <Edit3 className="h-3 w-3" />
                                   </button>
@@ -1062,7 +1107,8 @@ export function DailyPlannerView({
                                     type="button"
                                     onClick={() => setConfirmDeleteId(block.id)}
                                     aria-label={`Delete ${block.title}`}
-                                    className="flex h-6 w-6 items-center justify-center rounded-md text-[#7B758A] hover:bg-white/70 hover:text-[#A13E65] dark:text-[#D5D1E0] dark:hover:bg-black/20 dark:hover:text-[#F4B8CE]"
+                                    title="Delete activity"
+                                    className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-surface)]/75 hover:text-[var(--semantic-danger-text)]"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </button>
@@ -1072,7 +1118,7 @@ export function DailyPlannerView({
                           </div>
 
                           {compact && (
-                            <p className="truncate pl-6 font-mono text-[10px] leading-none text-[#5B556B] tabular-nums dark:text-[#C5C0D6]">
+                            <p className="truncate pl-6 font-mono text-[10px] leading-none text-[var(--text-secondary)] tabular-nums">
                               {formatTime12h(block.time)} – {endLabel}
                             </p>
                           )}
@@ -1087,9 +1133,9 @@ export function DailyPlannerView({
                         style={{ top: `${currentTimeTopPx}px` }}
                         aria-label={`Current time ${currentTimeLabel}`}
                       >
-                        <span className="-ml-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#C0567E] ring-2 ring-white dark:ring-[#13141B]" />
-                        <div className="h-[1.5px] w-full bg-[#C0567E]" />
-                        <span className="ml-1 shrink-0 rounded-md bg-[#C0567E] px-1.5 py-0.5 font-mono text-[10px] font-medium text-white tabular-nums">
+                        <span className="-ml-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--semantic-danger)] ring-2 ring-[var(--bg-canvas)]" />
+                        <div className="h-[1.5px] w-full bg-[var(--semantic-danger)]" />
+                        <span className="ml-1 shrink-0 rounded-[var(--radius-sm)] bg-[var(--semantic-danger)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-white tabular-nums">
                           {currentTimeLabel}
                         </span>
                       </div>
@@ -1102,7 +1148,7 @@ export function DailyPlannerView({
         </Card>
 
         {/* Right: Main Intention + Tasks for Selected Date */}
-        <div className="space-y-6 lg:col-span-4">
+        <div className="space-y-5 lg:col-span-4">
           <Card>
             <CardHeader
               title="Main intention"
@@ -1116,15 +1162,27 @@ export function DailyPlannerView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSaveFocus();
                 }}
+                aria-label="Daily main intention"
                 placeholder="One focus that makes today feel complete..."
-                className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2.5 text-[13.5px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                className="planner-input text-[13.5px]"
               />
               <button
                 type="button"
                 onClick={handleSaveFocus}
-                className="w-full rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#6149B0]"
+                className={`planner-btn h-9.5 w-full ${
+                  focusSaved
+                    ? 'border border-[var(--semantic-success-border)] bg-[var(--semantic-success-soft)] text-[var(--semantic-success-text)]'
+                    : 'planner-btn-secondary'
+                }`}
               >
-                {focusSaved ? 'Saved' : 'Save focus'}
+                {focusSaved ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Saved
+                  </>
+                ) : (
+                  'Save focus'
+                )}
               </button>
             </div>
           </Card>
@@ -1138,7 +1196,7 @@ export function DailyPlannerView({
                   <button
                     type="button"
                     onClick={onOpenNewTask}
-                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[#735BC4] hover:text-[#5842A6] whitespace-nowrap dark:text-[#B9A7F8]"
+                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--accent-brand-text)] transition-colors duration-[var(--duration-fast)] hover:underline whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     New
@@ -1148,47 +1206,57 @@ export function DailyPlannerView({
             />
             {selectedDateTasks.length === 0 ? (
               <EmptyState
+                compact
+                actionVariant="secondary"
                 title={`No tasks due ${relativeTag?.toLowerCase() ?? 'on this date'}`}
                 description="Tasks scheduled for this date appear right beside your timeline."
                 actionLabel={onOpenNewTask ? 'Add task' : undefined}
                 onAction={onOpenNewTask}
               />
             ) : (
-              <ul className="divide-y divide-[#EFECE4] dark:divide-[#262939]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {selectedDateTasks.map((t) => (
-                  <li key={t.id} className="flex items-start gap-3 py-3 first:pt-1 last:pb-1">
+                  <li key={t.id} className="group flex items-start gap-3 py-3 first:pt-1 last:pb-1">
                     <button
                       type="button"
                       onClick={() => toggleTask(t.id)}
                       aria-label={t.completed ? `Mark ${t.title} incomplete` : `Complete ${t.title}`}
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-[var(--duration-fast)] active:scale-[0.94] ${
                         t.completed
-                          ? 'border-[#3E9B78] bg-[#3E9B78] text-white'
-                          : 'border-[#CBC5B8] dark:border-[#42465C]'
+                          ? 'border-[var(--semantic-success)] bg-[var(--semantic-success)] text-white'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-brand)]'
                       }`}
                     >
                       {t.completed && <Check className="h-3.5 w-3.5" />}
                     </button>
                     <div className="min-w-0 flex-1">
                       <p
-                        className={`text-[13.5px] font-medium ${
-                          t.completed ? 'text-[#8E889D] line-through' : 'text-[#1E1B2E] dark:text-[#F2F0F7]'
+                        className={`text-[13.5px] font-medium leading-snug ${
+                          t.completed
+                            ? 'text-[var(--text-muted)] line-through'
+                            : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {t.title}
                       </p>
-                      <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
+                      <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                         {t.priority} priority
-                        {t.dueTime ? ` · ${formatTime12h(t.dueTime)}` : ''}
+                        {t.dueTime ? (
+                          <>
+                            <span className="mx-1.5 text-[var(--text-separator)]" aria-hidden="true">·</span>
+                            <span className="font-mono tabular-nums">{formatTime12h(t.dueTime)}</span>
+                          </>
+                        ) : null}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5">
+                    <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-65 sm:transition-opacity sm:duration-[var(--duration-fast)] sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                       {onEditTask && (
                         <button
                           type="button"
                           onClick={() => onEditTask(t)}
                           aria-label={`Edit ${t.title}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] dark:hover:bg-[#242736]"
+                          title="Edit task"
+                          className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -1197,7 +1265,8 @@ export function DailyPlannerView({
                         type="button"
                         onClick={() => deleteTask(t.id)}
                         aria-label={`Delete ${t.title}`}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330]"
+                        title="Delete task"
+                        className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1209,13 +1278,13 @@ export function DailyPlannerView({
           </Card>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }
 
 /* 2. Goals */
 export function GoalsView() {
-  const { state, addGoal, updateGoal, updateGoalProgress, deleteGoal } = usePlanner();
+  const { state, todayISO, addGoal, updateGoal, updateGoalProgress, deleteGoal } = usePlanner();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Personal');
   const [targetDate, setTargetDate] = useState('2027-06-30');
@@ -1229,6 +1298,11 @@ export function GoalsView() {
   const [editProgress, setEditProgress] = useState(0);
   const [editColor, setEditColor] = useState<PastelColor>('lavender');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const goalAnalytics = useMemo(
+    () => computeGoalAnalytics(state.goals, todayISO),
+    [state.goals, todayISO]
+  );
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1264,158 +1338,269 @@ export function GoalsView() {
     setEditingId(null);
   };
 
-  const completedGoals = state.goals.filter((g) => g.progress >= 100).length;
-  const averageProgress =
-    state.goals.length > 0
-      ? Math.round(state.goals.reduce((sum, g) => sum + g.progress, 0) / state.goals.length)
-      : 0;
+  const avgPct = Math.round(goalAnalytics.averageProgress);
 
   return (
-    <div className="view-enter mx-auto max-w-[1100px] space-y-6">
-      <div>
-        <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-          2027 Goals
-        </h1>
-        <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
-          Longer milestones broken into gentle percentage steps.
-        </p>
-      </div>
+    <PageContainer size="default">
+      <WorkspaceHeader
+        editorial
+        eyebrow="2027 Horizon"
+        title="Goals"
+        description="Long-horizon milestones measured in gentle, steady percentage steps."
+      />
 
-      {/* Summary KPI strip */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Total goals</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {state.goals.length}
+      {/* Unified hairline-divided goal analytics strip (reuses computeGoalAnalytics) */}
+      <section
+        aria-label="Goals overview"
+        className="planner-card grid grid-cols-1 divide-y divide-[var(--divider)] overflow-hidden p-0 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
+      >
+        <div className="px-5 py-4 sm:border-b sm:border-r sm:border-[var(--divider)] sm:px-6 sm:py-5 lg:border-b-0 lg:border-r-0">
+          <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Total goals</p>
+          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
+            {goalAnalytics.totalGoals}
+          </p>
+          <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+            Across {goalAnalytics.byCategory.length}{' '}
+            {goalAnalytics.byCategory.length === 1 ? 'category' : 'categories'}
           </p>
         </div>
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Completed</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-[#2F8D6A] tabular-nums dark:text-[#8FE0BE]">
-            {completedGoals}
-          </p>
-        </div>
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Average progress</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-[#735BC4] tabular-nums dark:text-[#B9A7F8]">
-            {averageProgress}%
-          </p>
-        </div>
-      </div>
 
-      <Card className="p-4">
-        <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (error) setError('');
-            }}
-            placeholder="Add a 2027 goal..."
-            className="min-w-[200px] flex-1 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2 text-[14px] text-[#1E1B2E] focus:border-[#735BC4] focus:outline-none dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            aria-label="Goal category"
-            className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+        <div className="px-5 py-4 sm:border-b sm:border-[var(--divider)] sm:px-6 sm:py-5 lg:border-b-0">
+          <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Active</p>
+          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
+            {goalAnalytics.activeGoals}
+          </p>
+          <p
+            className={`mt-2 text-[12px] ${
+              goalAnalytics.overdueGoals > 0
+                ? 'text-[var(--semantic-warning-text)]'
+                : 'text-[var(--text-muted)]'
+            }`}
           >
-            <option>Personal</option>
-            <option>Learning</option>
-            <option>Health</option>
-            <option>Finance</option>
-            <option>Reading</option>
-            <option>Travel</option>
-          </select>
-          <input
-            type="date"
-            value={targetDate}
-            onChange={(e) => setTargetDate(e.target.value)}
-            aria-label="Goal target date"
-            className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-          />
-          <select
-            value={color}
-            onChange={(e) => setColor(e.target.value as PastelColor)}
-            aria-label="Goal color"
-            className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+            {goalAnalytics.overdueGoals > 0
+              ? `${goalAnalytics.overdueGoals} past target date`
+              : 'All within target window'}
+          </p>
+        </div>
+
+        <div className="px-5 py-4 sm:border-r sm:border-[var(--divider)] sm:px-6 sm:py-5 lg:border-r-0">
+          <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Completed</p>
+          <p
+            className={`mt-1.5 font-mono text-[26px] font-semibold leading-none tracking-tight tabular-nums ${
+              goalAnalytics.completedGoals > 0
+                ? 'text-[var(--semantic-success-text)]'
+                : 'text-[var(--text-primary)]'
+            }`}
           >
-            <option value="lavender">Lavender</option>
-            <option value="sky">Blue</option>
-            <option value="mint">Mint</option>
-            <option value="pink">Pink</option>
-            <option value="honey">Cream</option>
-          </select>
+            {goalAnalytics.completedGoals}
+          </p>
+          <p className="mt-2 font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
+            {Math.round(goalAnalytics.completionRate)}% completion rate
+          </p>
+        </div>
+
+        <div className="px-5 py-4 sm:px-6 sm:py-5">
+          <p className="text-[12.5px] font-medium text-[var(--text-muted)]">Average progress</p>
+          <p className="mt-1.5 font-mono text-[26px] font-semibold leading-none tracking-tight text-[var(--accent-brand-text)] tabular-nums">
+            {avgPct}%
+          </p>
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div
+              className="dashboard-bar-fill h-full rounded-full bg-[var(--accent-brand)]"
+              style={{ width: `${avgPct}%` }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Quick creation surface */}
+      <Card className="p-4 sm:p-5">
+        <form onSubmit={handleAdd} className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="new-goal-title" className="sr-only">
+              Goal title
+            </label>
+            <input
+              id="new-goal-title"
+              type="text"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (error) setError('');
+              }}
+              placeholder="Add a 2027 goal..."
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'new-goal-title-error' : undefined}
+              className="planner-input"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:flex lg:shrink-0 lg:items-center">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Goal category"
+              className="planner-input lg:w-[132px]"
+            >
+              <option>Personal</option>
+              <option>Learning</option>
+              <option>Health</option>
+              <option>Finance</option>
+              <option>Reading</option>
+              <option>Travel</option>
+            </select>
+            <input
+              type="date"
+              value={targetDate}
+              onChange={(e) => setTargetDate(e.target.value)}
+              aria-label="Goal target date"
+              className="planner-input font-mono text-[13px] tabular-nums lg:w-[152px]"
+            />
+            <select
+              value={color}
+              onChange={(e) => setColor(e.target.value as PastelColor)}
+              aria-label="Goal color"
+              className="planner-input col-span-2 sm:col-span-1 lg:w-[120px]"
+            >
+              <option value="lavender">Lavender</option>
+              <option value="sky">Blue</option>
+              <option value="mint">Mint</option>
+              <option value="pink">Pink</option>
+              <option value="honey">Cream</option>
+            </select>
+          </div>
+
           <button
             type="submit"
-            className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap"
+            className="planner-btn planner-btn-primary w-full whitespace-nowrap lg:w-auto"
           >
+            <Plus className="h-4 w-4" />
             Add goal
           </button>
         </form>
-        {error && <p className="mt-2 text-[12px] text-[#C0567E] dark:text-[#F4B8CE]">{error}</p>}
+        {error && (
+          <p
+            id="new-goal-title-error"
+            role="alert"
+            className="mt-2 text-[12px] text-[var(--semantic-danger-text)]"
+          >
+            {error}
+          </p>
+        )}
       </Card>
 
       {state.goals.length === 0 ? (
         <Card>
           <EmptyState
+            compact
             title="No 2027 goals yet"
             description="Add your first milestone above to track progress throughout the year."
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
           {state.goals.map((goal) => {
             const st = PASTEL_STYLES[goal.color];
+            const isCompleted = goal.progress >= 100;
+            const isOverdue =
+              !isCompleted &&
+              isValidAnalyticsISODate(goal.targetDate) &&
+              goal.targetDate.trim() < todayISO;
+
             if (editingId === goal.id) {
               return (
-                <Card key={goal.id}>
-                  <form onSubmit={handleSaveEdit} className="space-y-3">
-                    <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      aria-label="Edit goal title"
-                      className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                    />
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <select
-                        value={editCategory}
-                        onChange={(e) => setEditCategory(e.target.value)}
-                        aria-label="Edit goal category"
-                        className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                <Card key={goal.id} className="overflow-hidden p-0">
+                  <div className="h-[3px] w-full" style={{ backgroundColor: st.barHex }} />
+                  <form onSubmit={handleSaveEdit} className="space-y-3.5 p-5 sm:p-6">
+                    <div>
+                      <label
+                        htmlFor={`edit-goal-title-${goal.id}`}
+                        className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
                       >
-                        <option>Personal</option>
-                        <option>Learning</option>
-                        <option>Health</option>
-                        <option>Finance</option>
-                        <option>Reading</option>
-                        <option>Travel</option>
-                      </select>
-                      <select
-                        value={editColor}
-                        onChange={(e) => setEditColor(e.target.value as PastelColor)}
-                        aria-label="Edit goal color"
-                        className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                      >
-                        <option value="lavender">Lavender</option>
-                        <option value="sky">Blue</option>
-                        <option value="mint">Mint</option>
-                        <option value="pink">Pink</option>
-                        <option value="honey">Cream</option>
-                      </select>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
+                        Goal title
+                      </label>
                       <input
-                        type="date"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        aria-label="Edit target date"
-                        className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[12.5px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                        id={`edit-goal-title-${goal.id}`}
+                        type="text"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        aria-label="Edit goal title"
+                        className="planner-input"
                       />
-                      <div className="flex items-center gap-2">
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor={`edit-goal-category-${goal.id}`}
+                          className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                        >
+                          Category
+                        </label>
+                        <select
+                          id={`edit-goal-category-${goal.id}`}
+                          value={editCategory}
+                          onChange={(e) => setEditCategory(e.target.value)}
+                          aria-label="Edit goal category"
+                          className="planner-input"
+                        >
+                          <option>Personal</option>
+                          <option>Learning</option>
+                          <option>Health</option>
+                          <option>Finance</option>
+                          <option>Reading</option>
+                          <option>Travel</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`edit-goal-color-${goal.id}`}
+                          className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                        >
+                          Accent color
+                        </label>
+                        <select
+                          id={`edit-goal-color-${goal.id}`}
+                          value={editColor}
+                          onChange={(e) => setEditColor(e.target.value as PastelColor)}
+                          aria-label="Edit goal color"
+                          className="planner-input"
+                        >
+                          <option value="lavender">Lavender</option>
+                          <option value="sky">Blue</option>
+                          <option value="mint">Mint</option>
+                          <option value="pink">Pink</option>
+                          <option value="honey">Cream</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor={`edit-goal-date-${goal.id}`}
+                          className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                        >
+                          Target date
+                        </label>
                         <input
+                          id={`edit-goal-date-${goal.id}`}
+                          type="date"
+                          value={editDate}
+                          onChange={(e) => setEditDate(e.target.value)}
+                          aria-label="Edit target date"
+                          className="planner-input font-mono text-[13px] tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`edit-goal-progress-${goal.id}`}
+                          className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                        >
+                          Progress (%)
+                        </label>
+                        <input
+                          id={`edit-goal-progress-${goal.id}`}
                           type="number"
                           min={0}
                           max={100}
@@ -1424,32 +1609,32 @@ export function GoalsView() {
                             setEditProgress(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
                           }
                           aria-label="Edit goal progress percent"
-                          className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[12.5px] text-[#1E1B2E] tabular-nums dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                          className="planner-input font-mono text-[13px] tabular-nums"
                         />
-                        <span className="text-[12.5px] text-[#7B758A]">%</span>
                       </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={editProgress}
-                      onChange={(e) => setEditProgress(Number(e.target.value))}
-                      aria-label="Progress slider"
-                      className="w-full accent-[#735BC4]"
-                    />
-                    <div className="flex justify-end gap-2">
+
+                    <div className="pt-0.5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={editProgress}
+                        onChange={(e) => setEditProgress(Number(e.target.value))}
+                        aria-label="Progress slider"
+                        className="w-full cursor-pointer accent-[var(--accent-brand)]"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 border-t border-[var(--divider)] pt-3.5">
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-xl border border-[#E6E2D8] px-3 py-1.5 text-[12.5px] font-medium text-[#5B556B] dark:border-[#2C2F40] dark:text-[#B8B3C8]"
+                        className="planner-btn planner-btn-secondary"
                       >
                         Cancel
                       </button>
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-[#735BC4] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#6149B0]"
-                      >
+                      <button type="submit" className="planner-btn planner-btn-primary">
                         Save
                       </button>
                     </div>
@@ -1459,86 +1644,135 @@ export function GoalsView() {
             }
 
             return (
-              <Card key={goal.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-                      {goal.category} · Target {formatReadableDate(goal.targetDate)}
-                    </p>
-                    <h2 className="mt-1 text-[16px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
-                      {goal.title}
-                    </h2>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {confirmDeleteId === goal.id ? (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            deleteGoal(goal.id);
-                            setConfirmDeleteId(null);
-                          }}
-                          className="rounded-lg bg-[#FAE8EF] px-2.5 py-1 text-[12px] font-medium text-[#A13E65] dark:bg-[#382330] dark:text-[#F4B8CE]"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg px-2 py-1 text-[12px] text-[#7B758A] hover:bg-[#F2F0EA] dark:hover:bg-[#242736]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => startEdit(goal)}
-                          aria-label={`Edit ${goal.title}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(goal.id)}
-                          aria-label={`Delete ${goal.title}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
-                    <span className="font-mono font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-                      {goal.progress}%
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updateGoalProgress(goal.id, goal.progress - 5)}
-                        className="rounded-lg bg-[#F2F0EA] px-2 py-0.5 text-[12px] font-medium hover:bg-[#E6E2D8] dark:bg-[#242736] dark:text-[#F2F0F7]"
-                      >
-                        −5%
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateGoalProgress(goal.id, goal.progress + 5)}
-                        className="rounded-lg bg-[#EFEBF9] px-2 py-0.5 text-[12px] font-medium text-[#4C3696] hover:bg-[#E2DAF6] dark:bg-[#2A2542] dark:text-[#DCD3FC]"
-                      >
-                        +5%
-                      </button>
+              <Card
+                key={goal.id}
+                className="group flex flex-col overflow-hidden p-0 transition-shadow hover:shadow-[var(--shadow-popover)]"
+              >
+                <div className="h-[3px] w-full" style={{ backgroundColor: st.barHex }} />
+
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-y-0.5 text-[12px] text-[var(--text-muted)]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${st.dot}`} />
+                          {goal.category}
+                        </span>
+                        <span className="mx-1.5 text-[var(--text-separator)]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          Target {formatReadableDate(goal.targetDate)}
+                        </span>
+                        {isCompleted && (
+                          <>
+                            <span className="mx-1.5 text-[var(--text-separator)]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-medium text-[var(--semantic-success-text)]">
+                              Completed
+                            </span>
+                          </>
+                        )}
+                        {isOverdue && (
+                          <>
+                            <span className="mx-1.5 text-[var(--text-separator)]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-medium text-[var(--semantic-warning-text)]">
+                              Past target
+                            </span>
+                          </>
+                        )}
+                      </p>
+                      <h2 className="mt-1.5 text-[16.5px] font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
+                        {goal.title}
+                      </h2>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      {confirmDeleteId === goal.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteGoal(goal.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--semantic-danger-text)] transition-colors hover:brightness-[0.97]"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-[var(--radius-sm)] px-2 py-1 text-[12px] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-0.5 opacity-75 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(goal)}
+                            aria-label={`Edit ${goal.title}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(goal.id)}
+                            aria-label={`Delete ${goal.title}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#262939]">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${goal.progress}%`, backgroundColor: st.barHex }}
-                    />
+
+                  <div className="mt-5">
+                    <div className="mb-2 flex items-end justify-between gap-3">
+                      <span
+                        className={`font-mono text-[22px] font-semibold leading-none tabular-nums ${
+                          isCompleted
+                            ? 'text-[var(--semantic-success-text)]'
+                            : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {goal.progress}%
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateGoalProgress(goal.id, goal.progress - 5)}
+                          disabled={goal.progress <= 0}
+                          aria-label={`Decrease ${goal.title} progress by 5 percent`}
+                          className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[12px] font-medium text-[var(--text-secondary)] tabular-nums transition-all hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          −5%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateGoalProgress(goal.id, goal.progress + 5)}
+                          disabled={goal.progress >= 100}
+                          aria-label={`Increase ${goal.title} progress by 5 percent`}
+                          className="rounded-[var(--radius-sm)] border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] px-2.5 py-1 font-mono text-[12px] font-medium text-[var(--accent-brand-text)] tabular-nums transition-all hover:brightness-[0.97] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          +5%
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div
+                        className="dashboard-bar-fill h-full rounded-full"
+                        style={{ width: `${goal.progress}%`, backgroundColor: st.barHex }}
+                      />
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -1546,7 +1780,7 @@ export function GoalsView() {
           })}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -1601,237 +1835,332 @@ export function StudyPlannerView() {
   const totalPct = totalTarget > 0 ? Math.min(100, Math.round((totalLogged / totalTarget) * 100)) : 0;
 
   return (
-    <div className="view-enter mx-auto max-w-[1040px] space-y-6">
-      <div>
-        <h1 className="font-display text-[28px] font-bold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-          Study Planner
-        </h1>
-        <p className="mt-1 text-[14px] text-[#5B556B] dark:text-[#B8B3C8]">
-          Stay focused with the Pomodoro timer and log weekly study blocks.
-        </p>
-      </div>
+    <PageContainer size="default">
+      <WorkspaceHeader
+        editorial
+        eyebrow="Focus & Learning"
+        title="Study Planner"
+        description="Run focused Pomodoro sessions and track weekly progress across your subjects."
+      />
 
-      {/* Pomodoro Timer */}
+      {/* Primary Visual Focus: Pomodoro Timer & Session History */}
       <PomodoroTimer />
 
-      {/* Weekly Summary Strip */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Subjects</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-            {state.studySubjects.length}
+      {/* Subjects & Weekly Hour Targets */}
+      <section aria-label="Study subjects" className="space-y-4 pt-2">
+        <div>
+          <h2 className="text-[18px] font-semibold tracking-tight text-[var(--text-primary)]">
+            Subjects
+          </h2>
+          <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">
+            Weekly hour targets updated automatically by Pomodoro sessions or manual adjustments.
           </p>
         </div>
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Logged / Target</p>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#1E1B2E] tabular-nums sm:text-[22px] dark:text-[#F2F0F7]">
-            {totalLogged.toFixed(1)} / {totalTarget}h
-          </p>
-        </div>
-        <div className="planner-card p-4 sm:p-5">
-          <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">Weekly progress</p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-[#2F8D6A] tabular-nums dark:text-[#8FE0BE]">
-            {totalPct}%
-          </p>
-        </div>
-      </div>
 
-      <Card className="p-4">
-        <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5">
-          <input
-            type="text"
-            value={subject}
-            onChange={(e) => {
-              setSubject(e.target.value);
-              if (error) setError('');
-            }}
-            placeholder="New subject or skill..."
-            className="min-w-[200px] flex-1 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3.5 py-2 text-[14px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-          />
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={target}
-            onChange={(e) => setTarget(Number(e.target.value))}
-            aria-label="Weekly target hours"
-            title="Weekly target hours"
-            className="w-24 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-          />
-          <select
-            value={color}
-            onChange={(e) => setColor(e.target.value as PastelColor)}
-            aria-label="Subject color"
-            className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-          >
-            <option value="mint">Mint</option>
-            <option value="lavender">Lavender</option>
-            <option value="sky">Blue</option>
-            <option value="pink">Pink</option>
-            <option value="honey">Cream</option>
-          </select>
-          <button
-            type="submit"
-            className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap"
-          >
-            Add subject
-          </button>
-        </form>
-        {error && <p className="mt-2 text-[12px] text-[#C0567E] dark:text-[#F4B8CE]">{error}</p>}
-      </Card>
+        {/* Unified hairline-divided subjects summary strip */}
+        <div className="planner-card grid grid-cols-3 divide-x divide-[var(--divider)] overflow-hidden p-0">
+          <div className="px-4 py-4 sm:px-6 sm:py-5">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Subjects</p>
+            <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums sm:text-[24px]">
+              {state.studySubjects.length}
+            </p>
+          </div>
+          <div className="px-4 py-4 sm:px-6 sm:py-5">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Logged / Target</p>
+            <p className="mt-1 font-mono text-[18px] font-semibold leading-none tracking-tight text-[var(--text-primary)] tabular-nums sm:text-[24px]">
+              {totalLogged.toFixed(1)}
+              <span className="ml-0.5 text-[13px] font-normal text-[var(--text-faint)] sm:text-[16px]">
+                /{totalTarget}h
+              </span>
+            </p>
+          </div>
+          <div className="px-4 py-4 sm:px-6 sm:py-5">
+            <p className="text-[12px] font-medium text-[var(--text-muted)]">Weekly progress</p>
+            <p className="mt-1 font-mono text-[22px] font-semibold leading-none tracking-tight text-[var(--semantic-success-text)] tabular-nums sm:text-[24px]">
+              {totalPct}%
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+              <div
+                className="dashboard-bar-fill h-full rounded-full bg-[var(--semantic-success)]"
+                style={{ width: `${totalPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
-      {state.studySubjects.length === 0 ? (
-        <Card>
-          <EmptyState
-            title="No study subjects yet"
-            description="Add a subject above to start logging weekly hours or auto-log Pomodoro sessions."
-          />
+        {/* Add Subject Surface */}
+        <Card className="p-4 sm:p-5">
+          <form onSubmit={handleAdd} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="new-study-subject" className="sr-only">
+                Subject or skill name
+              </label>
+              <input
+                id="new-study-subject"
+                type="text"
+                value={subject}
+                onChange={(e) => {
+                  setSubject(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="New subject or skill..."
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'new-study-subject-error' : undefined}
+                className="planner-input"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0 sm:items-center">
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={target}
+                onChange={(e) => setTarget(Number(e.target.value))}
+                aria-label="Weekly target hours"
+                title="Weekly target hours"
+                className="planner-input font-mono text-[13px] tabular-nums sm:w-[92px]"
+              />
+              <select
+                value={color}
+                onChange={(e) => setColor(e.target.value as PastelColor)}
+                aria-label="Subject color"
+                className="planner-input sm:w-[120px]"
+              >
+                <option value="mint">Mint</option>
+                <option value="lavender">Lavender</option>
+                <option value="sky">Blue</option>
+                <option value="pink">Pink</option>
+                <option value="honey">Cream</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="planner-btn planner-btn-primary w-full whitespace-nowrap sm:w-auto"
+            >
+              <Plus className="h-4 w-4" />
+              Add subject
+            </button>
+          </form>
+          {error && (
+            <p
+              id="new-study-subject-error"
+              role="alert"
+              className="mt-2 text-[12px] text-[var(--semantic-danger-text)]"
+            >
+              {error}
+            </p>
+          )}
         </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {state.studySubjects.map((s) => {
-            const pct = s.targetHours > 0 ? Math.min(100, Math.round((s.hours / s.targetHours) * 100)) : 0;
-            const st = PASTEL_STYLES[s.color];
 
-            if (editingId === s.id) {
-              return (
-                <Card key={s.id}>
-                  <form onSubmit={handleSaveEdit} className="space-y-3">
-                    <input
-                      type="text"
-                      value={editSubject}
-                      onChange={(e) => setEditSubject(e.target.value)}
-                      aria-label="Edit subject name"
-                      className="w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                    />
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={editTarget}
-                        onChange={(e) => setEditTarget(Number(e.target.value))}
-                        aria-label="Edit weekly target hours"
-                        className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                      />
-                      <select
-                        value={editColor}
-                        onChange={(e) => setEditColor(e.target.value as PastelColor)}
-                        aria-label="Edit subject color"
-                        className="rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                      >
-                        <option value="mint">Mint</option>
-                        <option value="lavender">Lavender</option>
-                        <option value="sky">Blue</option>
-                        <option value="pink">Pink</option>
-                        <option value="honey">Cream</option>
-                      </select>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="rounded-xl border border-[#E6E2D8] px-3 py-1.5 text-[12.5px] font-medium text-[#5B556B] dark:border-[#2C2F40] dark:text-[#B8B3C8]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-[#735BC4] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#6149B0]"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </form>
-                </Card>
-              );
-            }
+        {state.studySubjects.length === 0 ? (
+          <Card>
+            <EmptyState
+              compact
+              title="No study subjects yet"
+              description="Add a subject above to start logging weekly hours or auto-log Pomodoro sessions."
+            />
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
+            {state.studySubjects.map((s) => {
+              const pct =
+                s.targetHours > 0 ? Math.min(100, Math.round((s.hours / s.targetHours) * 100)) : 0;
+              const st = PASTEL_STYLES[s.color];
+              const isMet = pct >= 100;
 
-            return (
-              <Card key={s.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[16px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
-                    {s.subject}
-                  </h2>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[13px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
-                      {s.hours.toFixed(1)} / {s.targetHours}h
-                    </span>
-                    {confirmDeleteId === s.id ? (
-                      <div className="flex items-center gap-1">
+              if (editingId === s.id) {
+                return (
+                  <Card key={s.id} className="overflow-hidden p-0">
+                    <div className="h-[3px] w-full" style={{ backgroundColor: st.barHex }} />
+                    <form onSubmit={handleSaveEdit} className="space-y-3.5 p-5 sm:p-6">
+                      <div>
+                        <label
+                          htmlFor={`edit-subject-name-${s.id}`}
+                          className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                        >
+                          Subject name
+                        </label>
+                        <input
+                          id={`edit-subject-name-${s.id}`}
+                          type="text"
+                          value={editSubject}
+                          onChange={(e) => setEditSubject(e.target.value)}
+                          aria-label="Edit subject name"
+                          className="planner-input"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor={`edit-subject-target-${s.id}`}
+                            className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                          >
+                            Weekly target (h)
+                          </label>
+                          <input
+                            id={`edit-subject-target-${s.id}`}
+                            type="number"
+                            min={1}
+                            max={100}
+                            value={editTarget}
+                            onChange={(e) => setEditTarget(Number(e.target.value))}
+                            aria-label="Edit weekly target hours"
+                            className="planner-input font-mono text-[13px] tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`edit-subject-color-${s.id}`}
+                            className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+                          >
+                            Accent color
+                          </label>
+                          <select
+                            id={`edit-subject-color-${s.id}`}
+                            value={editColor}
+                            onChange={(e) => setEditColor(e.target.value as PastelColor)}
+                            aria-label="Edit subject color"
+                            className="planner-input"
+                          >
+                            <option value="mint">Mint</option>
+                            <option value="lavender">Lavender</option>
+                            <option value="sky">Blue</option>
+                            <option value="pink">Pink</option>
+                            <option value="honey">Cream</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 border-t border-[var(--divider)] pt-3.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            deleteStudySubject(s.id);
-                            setConfirmDeleteId(null);
-                          }}
-                          className="rounded-lg bg-[#FAE8EF] px-2 py-0.5 text-[11.5px] font-medium text-[#A13E65] dark:bg-[#382330] dark:text-[#F4B8CE]"
+                          onClick={() => setEditingId(null)}
+                          className="planner-btn planner-btn-secondary"
                         >
-                          Yes
+                          Cancel
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg px-1.5 py-0.5 text-[11.5px] text-[#7B758A]"
-                        >
-                          No
+                        <button type="submit" className="planner-btn planner-btn-primary">
+                          Save
                         </button>
                       </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => startEdit(s)}
-                          aria-label={`Edit ${s.subject}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(s.id)}
-                          aria-label={`Delete ${s.subject}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
+                    </form>
+                  </Card>
+                );
+              }
+
+              return (
+                <Card
+                  key={s.id}
+                  className="group overflow-hidden p-0 transition-shadow hover:shadow-[var(--shadow-popover)]"
+                >
+                  <div className="h-[3px] w-full" style={{ backgroundColor: st.barHex }} />
+
+                  <div className="p-5 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} />
+                        <h3 className="truncate text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
+                          {s.subject}
+                        </h3>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        {confirmDeleteId === s.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteStudySubject(s.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--semantic-danger-text)] transition-colors hover:brightness-[0.97]"
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-[var(--radius-sm)] px-2 py-1 text-[12px] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(s)}
+                              aria-label={`Edit ${s.subject}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(s.id)}
+                              aria-label={`Delete ${s.subject}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-[14px] font-semibold text-[var(--text-primary)] tabular-nums">
+                        {s.hours.toFixed(1)}
+                        <span className="ml-0.5 font-normal text-[var(--text-muted)]">
+                          / {s.targetHours}h
+                        </span>
+                      </span>
+                      <span
+                        className={`font-mono text-[12.5px] font-semibold tabular-nums ${
+                          isMet ? 'text-[var(--semantic-success-text)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {pct}%
+                      </span>
+                    </div>
+
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div
+                        className="dashboard-bar-fill h-full rounded-full"
+                        style={{ width: `${pct}%`, backgroundColor: st.barHex }}
+                      />
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateStudyHours(s.id, -0.5)}
+                        disabled={s.hours <= 0}
+                        aria-label={`Subtract 0.5 hours from ${s.subject}`}
+                        className="inline-flex h-8.5 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 font-mono text-[12.5px] font-medium text-[var(--text-secondary)] tabular-nums transition-all hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Minus className="h-3.5 w-3.5" /> 0.5h
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStudyHours(s.id, 0.5)}
+                        aria-label={`Add 0.5 hours to ${s.subject}`}
+                        className="inline-flex h-8.5 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] px-3 font-mono text-[12.5px] font-medium text-[var(--accent-brand-text)] tabular-nums transition-all hover:brightness-[0.97] active:scale-[0.96]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> 0.5h
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#262939]">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${pct}%`, backgroundColor: st.barHex }}
-                  />
-                </div>
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateStudyHours(s.id, -0.5)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#E6E2D8] px-3 py-1.5 text-[12.5px] font-medium text-[#1E1B2E] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#F2F0F7] dark:hover:bg-[#242736]"
-                    >
-                      <Minus className="h-3.5 w-3.5" /> 0.5h
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateStudyHours(s.id, 0.5)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#EFEBF9] px-3 py-1.5 text-[12.5px] font-medium text-[#4C3696] hover:bg-[#E2DAF6] dark:bg-[#2A2542] dark:text-[#DCD3FC]"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> 0.5h
-                    </button>
-                  </div>
-                  <span className="font-mono text-[12px] text-[#7B758A] tabular-nums dark:text-[#8E89A3]">
-                    {pct}%
-                  </span>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </PageContainer>
   );
 }
 

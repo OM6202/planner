@@ -1,6 +1,6 @@
 {
   "name": "MY 2027 – Life Planner",
-  "description": "A serene, pastel personal productivity dashboard and 2027 life planner with tasks, habits, a full 2027 calendar, study tracking, and modular life spaces saved locally in your browser.",
+  "description": "A serene, pastel personal productivity dashboard and 2027 life planner with tasks, habits, a full 2027 calendar, study tracking, analytics, and modular life spaces with Supabase cloud synchronization and local fallback where applicable.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

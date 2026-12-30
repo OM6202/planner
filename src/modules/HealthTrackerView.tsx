@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
-  Activity,
   AlertCircle,
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Droplets,
   Dumbbell,
   Footprints,
@@ -43,6 +41,7 @@ import {
   getLastNDays,
   isValidISODate,
 } from '../utils/dateUtils';
+import { PageContainer, WorkspaceHeader } from '../components/layout/WorkspaceLayout';
 import { Card, CardHeader, EmptyState, Modal } from '../components/ui/Card';
 
 type MetricKey = 'water' | 'sleep' | 'exercise' | 'steps' | 'mindful';
@@ -137,6 +136,7 @@ const WORKOUT_TYPES = [
   'Mobility & Stretch',
   'Swimming',
 ];
+const QUICK_WORKOUT_TYPES = ['Brisk Walk', 'Running', 'Strength', 'Yoga', 'Cycling'];
 const INTENSITIES: WorkoutItem['intensity'][] = ['Light', 'Moderate', 'Vigorous'];
 
 function getCalendarMonthDates(isoDate: string): { dates: string[]; label: string } {
@@ -462,6 +462,21 @@ export function HealthTrackerView() {
       ? `${formatReadableDate(chartDates[0], false)} – ${formatReadableDate(chartDates[chartDates.length - 1], false)}`
       : monthMeta.label;
 
+  // Shared Recharts theme props matching light/dark surface tokens
+  const gridStroke = isDark ? '#262939' : '#ECE8DF';
+  const axisTick = { fill: isDark ? '#928CA8' : '#767085', fontSize: 11 };
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
+    backgroundColor: isDark ? '#212433' : '#FFFFFF',
+    color: isDark ? '#F2F0F7' : '#1E1B2E',
+    fontSize: 12,
+    boxShadow: isDark
+      ? '0 10px 28px rgba(0, 0, 0, 0.38)'
+      : '0 8px 24px rgba(30, 27, 46, 0.08)',
+  };
+  const barCursor = { fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(115,91,196,0.06)' };
+
   // Workout modal handlers
   const openNewWorkout = () => {
     setEditingWorkout(null);
@@ -532,199 +547,182 @@ export function HealthTrackerView() {
     setWorkoutModalOpen(false);
   };
 
+  const headerEyebrow = `${formatReadableDate(selectedDate)}${relativeTag ? ` · ${relativeTag}` : ''}`;
+
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6 view-enter">
-      {/* Header & Action Bar */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[26px] font-semibold tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-              Health Tracker
-            </h1>
-            {cloudStatus === 'syncing' && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EFEBF9] px-2.5 py-0.5 text-[11px] font-medium text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Saving…
+    <PageContainer size="wide">
+      {/* Editorial Header */}
+      <WorkspaceHeader
+        editorial
+        eyebrow={headerEyebrow}
+        title="Health Tracker"
+        description={`${goalsMetCount} of ${METRICS.length} daily goals reached · ${workoutsForSelectedDate.length} workout${workoutsForSelectedDate.length === 1 ? '' : 's'} (${formatDurationCompact(selectedDateWorkoutMinutes)})`}
+        action={
+          <>
+            {(cloudStatus === 'syncing' || cloudStatus === 'loading') && (
+              <span className="inline-flex items-center gap-1.5 pr-1 text-[12.5px] text-[var(--text-muted)] whitespace-nowrap">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-brand)]" />
+                {cloudStatus === 'syncing' ? 'Saving…' : 'Loading…'}
               </span>
             )}
-            {cloudStatus === 'loading' && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F2F0EA] px-2.5 py-0.5 text-[11px] font-medium text-[#5B556B] dark:bg-[#242736] dark:text-[#B8B3C8]">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Loading…
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-[14px] text-[#7B758A] dark:text-[#8E89A3]">
-            {goalsMetCount} of {METRICS.length} daily health goals reached ·{' '}
-            {formatReadableDate(selectedDate)}
-            {relativeTag ? ` (${relativeTag})` : ''}
-          </p>
-        </div>
+            <button
+              type="button"
+              onClick={() => void handleRefresh()}
+              disabled={refreshing || cloudStatus === 'loading'}
+              aria-label="Refresh health records"
+              className="planner-btn planner-btn-secondary"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={openNewWorkout}
+              className="planner-btn planner-btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Log workout
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {editingMetrics ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingMetrics(false);
-                  setMetricsError('');
-                }}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap shrink-0"
-              >
-                <X className="h-3.5 w-3.5" />
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={saveEditMetrics}
-                className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap shrink-0"
-              >
-                <Check className="h-3.5 w-3.5" />
-                Save changes
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => void handleRefresh()}
-                disabled={refreshing || cloudStatus === 'loading'}
-                aria-label="Refresh health records"
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] disabled:opacity-50 dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap shrink-0"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
-              <button
-                type="button"
-                onClick={startEditMetrics}
-                className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap shrink-0"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Edit values & goals
-              </button>
-              {confirmReset ? (
-                <div className="flex items-center gap-1.5 rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-2.5 py-1.5 dark:border-[#4F3143] dark:bg-[#382330]">
-                  <span className="text-[12px] font-medium text-[#A13E65] dark:text-[#F4B8CE] whitespace-nowrap">
-                    Reset {isSelectedToday ? 'today' : 'day'}?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleResetSelectedDay}
-                    className="rounded-lg bg-[#A13E65] px-2 py-1 text-[12px] font-medium text-white hover:bg-[#883254] whitespace-nowrap"
-                  >
-                    Yes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="rounded-lg px-2 py-1 text-[12px] font-medium text-[#5B556B] hover:bg-white/60 dark:text-[#D5D1E0] dark:hover:bg-white/10 whitespace-nowrap"
-                  >
-                    No
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736] whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset {isSelectedToday ? 'today' : 'day'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={openNewWorkout}
-                className="flex items-center gap-1.5 rounded-xl bg-[#735BC4] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0] whitespace-nowrap shrink-0"
-              >
-                <Plus className="h-4 w-4" />
-                Log workout
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Date Selector Bar */}
-      <Card className="p-3.5 sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Lightweight Date Navigation & Day Actions Toolbar */}
+      <div className="border-b border-[var(--divider)] pb-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => changeSelectedDate(addDaysISO(selectedDate, -1))}
-              aria-label="Previous day"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => changeSelectedDate(addDaysISO(selectedDate, -1))}
+                aria-label="Previous day"
+                className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
 
-            <div className="relative flex items-center">
-              <Calendar className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#7B758A] dark:text-[#8E89A3]" />
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => changeSelectedDate(e.target.value)}
-                aria-label="Select health date"
-                className="h-9 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] pl-8 pr-3 font-mono text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-              />
+              <div className="relative flex items-center">
+                <Calendar className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => changeSelectedDate(e.target.value)}
+                  aria-label="Select health date"
+                  className="planner-input h-9 w-auto py-1.5 pl-8 pr-3 font-mono text-[13px] tabular-nums"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => changeSelectedDate(addDaysISO(selectedDate, 1))}
+                aria-label="Next day"
+                className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => changeSelectedDate(addDaysISO(selectedDate, 1))}
-              aria-label="Next day"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] text-[#5B556B] transition-colors hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
 
             <button
               type="button"
               onClick={() => changeSelectedDate(todayISO)}
               disabled={isSelectedToday}
-              className={`h-9 rounded-xl px-3.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
+              className={`planner-btn h-9 px-3.5 ${
                 isSelectedToday
-                  ? 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                  : 'border border-[#E6E2D8] bg-white text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:bg-[#1C1E2A] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
+                  ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)] opacity-100!'
+                  : 'planner-btn-secondary py-0'
               }`}
             >
               Today
             </button>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-              {formatReadableDate(selectedDate)}
-            </span>
-            {relativeTag && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                  isSelectedToday
-                    ? 'bg-[#E3F4EC] text-[#1F6A4E] dark:bg-[#1E332C] dark:text-[#9CE0C5]'
-                    : 'bg-[#F2F0EA] text-[#5B556B] dark:bg-[#242736] dark:text-[#B8B3C8]'
-                }`}
-              >
-                {relativeTag}
+            {!hasSavedHealthRecord && (
+              <span className="text-[12.5px] text-[var(--text-muted)]">
+                No metrics logged for this day yet
               </span>
             )}
-            {!hasSavedHealthRecord && (
-              <span className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-                · No health record logged yet
-              </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {editingMetrics ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMetrics(false);
+                    setMetricsError('');
+                  }}
+                  className="planner-btn planner-btn-secondary h-9 py-0"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveEditMetrics}
+                  className="planner-btn planner-btn-primary h-9 py-0"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Save changes
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={startEditMetrics}
+                  className="planner-btn planner-btn-secondary h-9 py-0"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit values & goals
+                </button>
+
+                {confirmReset ? (
+                  <div className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3">
+                    <span className="text-[12.5px] font-medium text-[var(--semantic-danger-text)] whitespace-nowrap">
+                      Reset {isSelectedToday ? 'today' : 'day'}?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResetSelectedDay}
+                      className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger)] px-2.5 py-1 text-[12px] font-medium text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className="rounded-[var(--radius-sm)] px-2 py-1 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] whitespace-nowrap"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    className="planner-btn planner-btn-tertiary h-9 py-0"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset {isSelectedToday ? 'today' : 'day'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
-        {dateError && (
-          <p className="mt-2 text-[12px] text-[#A13E65] dark:text-[#F4B8CE]">{dateError}</p>
-        )}
-      </Card>
 
+        {dateError && (
+          <p role="alert" className="mt-2 text-[12.5px] text-[var(--semantic-danger-text)]">
+            {dateError}
+          </p>
+        )}
+      </div>
+
+      {/* Errors */}
       {(cloudError || refreshError) && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-2.5 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-2.5 text-[13px] text-[var(--semantic-danger-text)]"
         >
           <span className="inline-flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -733,7 +731,7 @@ export function HealthTrackerView() {
           <button
             type="button"
             onClick={() => void handleRefresh()}
-            className="text-[12px] font-medium underline underline-offset-2 whitespace-nowrap"
+            className="text-[12.5px] font-medium underline underline-offset-2 whitespace-nowrap"
           >
             Retry
           </button>
@@ -741,191 +739,179 @@ export function HealthTrackerView() {
       )}
 
       {metricsError && (
-        <div className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-4 py-2.5 text-[13px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-4 py-2.5 text-[13px] text-[var(--semantic-danger-text)]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
           {metricsError}
         </div>
       )}
 
-      {/* Daily Health Summary Card */}
-      <Card className="p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[14.5px] font-semibold text-[#1E1B2E] dark:text-[#F2F0F7]">
-              Daily Health Summary
-            </h2>
-            <p className="text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-              Actual recorded metrics for {formatReadableDate(selectedDate)}
-            </p>
+      {/* Unified Daily Health Metrics Surface (replaces duplicate summary + 5 separate cards) */}
+      <section className="planner-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--divider)] px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <h2 className="font-semibold text-[var(--text-primary)]">Daily metrics</h2>
+            <span className="text-[var(--text-separator)]" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-[var(--text-muted)]">
+              {relativeTag ?? formatReadableDate(selectedDate, false)}
+            </span>
           </div>
-          <span className="rounded-full bg-[#EFEBF9] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#5A42A8] tabular-nums dark:bg-[#2A2542] dark:text-[#CFC3FA]">
-            {goalsMetCount} / {METRICS.length} goals met
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Water intake</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-              {selectedHealthRecord.waterCups}
-              <span className="ml-1 text-[11px] font-normal text-[#7B758A]">/ {h.waterGoal} cups</span>
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Sleep duration</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-              {selectedHealthRecord.sleepHours}
-              <span className="ml-1 text-[11px] font-normal text-[#7B758A]">/ {h.sleepGoal} hrs</span>
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Exercise</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-              {selectedHealthRecord.exerciseMinutes}
-              <span className="ml-1 text-[11px] font-normal text-[#7B758A]">/ {h.exerciseGoal} min</span>
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Steps</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-              {selectedHealthRecord.steps.toLocaleString()}
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Mindful calm</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#1E1B2E] tabular-nums dark:text-[#F2F0F7]">
-              {selectedHealthRecord.mindfulMinutes}
-              <span className="ml-1 text-[11px] font-normal text-[#7B758A]">/ {h.mindfulGoal} min</span>
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#FAF9F6] p-3 dark:bg-[#181A24]">
-            <p className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">Workouts</p>
-            <p className="mt-1 font-mono text-[16px] font-semibold text-[#A13E65] tabular-nums dark:text-[#F4B8CE]">
-              {workoutsForSelectedDate.length}
-              <span className="ml-1 text-[11px] font-normal text-[#7B758A]">
-                ({formatDurationCompact(selectedDateWorkoutMinutes)})
-              </span>
-            </p>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[12px] tabular-nums text-[var(--text-secondary)]">
+            <span>
+              {goalsMetCount} / {METRICS.length} goals met
+            </span>
+            <span className="text-[var(--text-separator)]" aria-hidden="true">
+              ·
+            </span>
+            <span>
+              {workoutsForSelectedDate.length} workout{workoutsForSelectedDate.length === 1 ? '' : 's'} ({formatDurationCompact(selectedDateWorkoutMinutes)})
+            </span>
           </div>
         </div>
-      </Card>
 
-      {/* Daily Health Metric Cards (scoped to selectedDate) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {METRICS.map((m) => {
-          const Icon = m.icon;
-          const style = PASTEL_STYLES[m.color];
-          const value = selectedHealthRecord[m.valueKey];
-          const goal = h[m.goalKey];
-          const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0;
+        <div className="grid grid-cols-1 gap-px bg-[var(--divider)] sm:grid-cols-2 lg:grid-cols-5">
+          {METRICS.map((m, idx) => {
+            const Icon = m.icon;
+            const style = PASTEL_STYLES[m.color];
+            const value = selectedHealthRecord[m.valueKey];
+            const goal = h[m.goalKey];
+            const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0;
+            const goalReached = goal > 0 && value >= goal;
+            const isLast = idx === METRICS.length - 1;
 
-          return (
-            <Card key={m.key} className="flex flex-col justify-between p-4 sm:p-5">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl ${style.softBg} ${style.softText}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <span className="font-mono text-[12px] font-medium tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
-                    {pct}%
-                  </span>
-                </div>
-                <p className="mt-3 text-[13px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
-                  {m.label}
-                </p>
-
-                {editingMetrics ? (
-                  <div className="mt-2 space-y-2">
-                    <label className="block">
-                      <span className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-                        {relativeTag ?? formatReadableDate(selectedDate, false)} ({m.unit})
+            return (
+              <div
+                key={m.key}
+                className={`flex flex-col justify-between bg-[var(--bg-surface)] p-5 ${
+                  isLast ? 'sm:col-span-2 lg:col-span-1' : ''
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon className={`h-4 w-4 shrink-0 ${style.softText}`} aria-hidden="true" />
+                      <span className="truncate text-[13px] font-medium text-[var(--text-secondary)]">
+                        {m.label}
                       </span>
-                      <input
-                        type="number"
-                        step={m.allowDecimal ? '0.5' : '1'}
-                        min="0"
-                        value={draftValues[m.valueKey] ?? ''}
-                        onChange={(e) =>
-                          setDraftValues((prev) => ({ ...prev, [m.valueKey]: e.target.value }))
-                        }
-                        className="mt-0.5 w-full rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="text-[11px] text-[#7B758A] dark:text-[#8E89A3]">
-                        Daily goal (shared)
-                      </span>
-                      <input
-                        type="number"
-                        step={m.allowDecimal ? '0.5' : '1'}
-                        min={m.allowDecimal ? '0.5' : '1'}
-                        value={draftValues[m.goalKey] ?? ''}
-                        onChange={(e) =>
-                          setDraftValues((prev) => ({ ...prev, [m.goalKey]: e.target.value }))
-                        }
-                        className="mt-0.5 w-full rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1.5 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
-                      />
-                    </label>
-                  </div>
-                ) : (
-                  <p className="mt-1 font-mono text-[22px] font-semibold tabular-nums tracking-tight text-[#1E1B2E] dark:text-[#F2F0F7]">
-                    {m.key === 'steps' ? value.toLocaleString() : value}
-                    <span className="ml-1 text-[12px] font-normal text-[#7B758A] dark:text-[#8E89A3]">
-                      / {m.key === 'steps' ? goal.toLocaleString() : goal} {m.unit}
+                    </div>
+                    <span
+                      className={`font-mono text-[12px] font-medium tabular-nums whitespace-nowrap ${
+                        goalReached ? 'text-[var(--semantic-success-text)]' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {goalReached ? 'Goal met' : `${pct}%`}
                     </span>
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-4 space-y-3">
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE5] dark:bg-[#242736]">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${pct}%`, backgroundColor: style.barHex }}
-                  />
-                </div>
-                {!editingMetrics && (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => adjustMetric(m, -m.step)}
-                      disabled={value <= 0}
-                      className="flex-1 rounded-lg border border-[#E6E2D8] py-1.5 text-[12px] font-medium text-[#5B556B] transition-colors hover:bg-[#F2F0EA] disabled:opacity-40 dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
-                    >
-                      −{m.step}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustMetric(m, m.step)}
-                      className={`flex-1 rounded-lg py-1.5 text-[12px] font-medium transition-colors ${style.softBg} ${style.softText} hover:opacity-90`}
-                    >
-                      +{m.step}
-                    </button>
                   </div>
-                )}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
 
-      {/* Main Progress Charts & Workout Log */}
+                  {editingMetrics ? (
+                    <div className="mt-3.5 space-y-2.5">
+                      <div>
+                        <label
+                          htmlFor={`metric-val-${m.key}`}
+                          className="block text-[11.5px] font-medium text-[var(--text-muted)]"
+                        >
+                          {relativeTag ?? formatReadableDate(selectedDate, false)} ({m.unit})
+                        </label>
+                        <input
+                          id={`metric-val-${m.key}`}
+                          type="number"
+                          step={m.allowDecimal ? '0.5' : '1'}
+                          min="0"
+                          value={draftValues[m.valueKey] ?? ''}
+                          onChange={(e) =>
+                            setDraftValues((prev) => ({ ...prev, [m.valueKey]: e.target.value }))
+                          }
+                          className="planner-input mt-1 py-1.5 font-mono text-[13px] tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor={`metric-goal-${m.key}`}
+                          className="block text-[11.5px] font-medium text-[var(--text-muted)]"
+                        >
+                          Daily goal (shared)
+                        </label>
+                        <input
+                          id={`metric-goal-${m.key}`}
+                          type="number"
+                          step={m.allowDecimal ? '0.5' : '1'}
+                          min={m.allowDecimal ? '0.5' : '1'}
+                          value={draftValues[m.goalKey] ?? ''}
+                          onChange={(e) =>
+                            setDraftValues((prev) => ({ ...prev, [m.goalKey]: e.target.value }))
+                          }
+                          className="planner-input mt-1 py-1.5 font-mono text-[13px] tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3.5">
+                      <p className="font-mono text-[24px] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
+                        {m.key === 'steps' ? value.toLocaleString() : value}
+                      </p>
+                      <p className="mt-1.5 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                        of {m.key === 'steps' ? goal.toLocaleString() : goal} {m.unit}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="dashboard-bar-fill h-full rounded-full"
+                      style={{ width: `${pct}%`, backgroundColor: style.barHex }}
+                    />
+                  </div>
+                  {!editingMetrics && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => adjustMetric(m, -m.step)}
+                        disabled={value <= 0}
+                        aria-label={`Decrease ${m.label} by ${m.step} ${m.unit}`}
+                        className="flex-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] py-1.5 font-mono text-[12px] font-medium tabular-nums text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                      >
+                        −{m.step}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => adjustMetric(m, m.step)}
+                        aria-label={`Increase ${m.label} by ${m.step} ${m.unit}`}
+                        className={`flex-1 rounded-[var(--radius-sm)] py-1.5 font-mono text-[12px] font-medium tabular-nums transition-opacity hover:opacity-90 ${style.softBg} ${style.softText}`}
+                      >
+                        +{m.step}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Main Progress Visualization & Workout History */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader
-            title={`${chartRange === 'weekly' ? 'Weekly' : 'Monthly'} health progress`}
-            subtitle={`${chartWindowLabel} · Real Supabase records only`}
+            title={`${chartRange === 'weekly' ? 'Weekly' : 'Monthly'} progress`}
+            subtitle={chartWindowLabel}
             action={
-              <div className="inline-flex rounded-xl bg-[#F2F0EA] p-1 dark:bg-[#242736]">
+              <div className="inline-flex rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1">
                 {(['weekly', 'monthly'] as ChartRange[]).map((range) => (
                   <button
                     key={range}
                     type="button"
                     onClick={() => setChartRange(range)}
-                    className={`rounded-lg px-2.5 py-1 text-[12px] font-medium capitalize transition-colors whitespace-nowrap ${
+                    className={`rounded-[var(--radius-sm)] px-3 py-1 text-[12px] font-medium capitalize transition-colors whitespace-nowrap ${
                       chartRange === range
-                        ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
-                        : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8]'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {range}
@@ -935,7 +921,11 @@ export function HealthTrackerView() {
             }
           />
 
-          <div className="mb-3 flex flex-wrap items-center gap-1">
+          <div
+            className="mb-4 flex flex-wrap items-center gap-1 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1 w-fit"
+            role="tablist"
+            aria-label="Select health metric chart"
+          >
             {(
               [
                 ['exerciseMinutes', 'Exercise'],
@@ -948,11 +938,13 @@ export function HealthTrackerView() {
               <button
                 key={key}
                 type="button"
+                role="tab"
+                aria-selected={chartMetric === key}
                 onClick={() => setChartMetric(key)}
-                className={`rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-[var(--radius-sm)] px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
                   chartMetric === key
-                    ? 'bg-[#EFEBF9] text-[#5A42A8] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                    : 'text-[#7B758A] hover:bg-[#F2F0EA] dark:text-[#8E89A3] dark:hover:bg-[#242736]'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {label}
@@ -961,49 +953,33 @@ export function HealthTrackerView() {
           </div>
 
           {!chartHasMetricData ? (
-            <div className="flex h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 text-center dark:border-[#2C2F40] dark:bg-[#181A24]">
-              <Clock className="h-6 w-6 text-[#A39CB5] dark:text-[#66627A]" />
-              <p className="mt-2 text-[13.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-                No {chartMeta.label.toLowerCase()} logged in this period
-              </p>
-              <p className="mt-1 max-w-xs text-[12px] text-[#7B758A] dark:text-[#8E89A3]">
-                Log values for {chartWindowLabel} to see your real progress chart here.
-              </p>
+            <div className="flex h-[250px] items-center justify-center">
+              <EmptyState
+                compact
+                title={`No ${chartMeta.label.toLowerCase()} logged in this period`}
+                description={`Log values for ${chartWindowLabel} to visualize your progress trend.`}
+              />
             </div>
           ) : (
             <div className="h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartSeries} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2C2F40' : '#ECE8DF'}
-                  />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis
                     dataKey="label"
                     axisLine={false}
                     tickLine={false}
                     interval={chartRange === 'monthly' ? 2 : 0}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
+                    tick={axisTick}
                   />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
+                  <YAxis axisLine={false} tickLine={false} tick={axisTick} />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(115,91,196,0.06)' }}
+                    cursor={barCursor}
                     labelFormatter={(_, payload) => {
                       const iso = payload?.[0]?.payload?.date;
                       return iso ? formatReadableDate(iso) : '';
                     }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                      fontSize: 12,
-                    }}
+                    contentStyle={tooltipStyle}
                     formatter={(val) => [
                       `${Number(val).toLocaleString()} ${chartMeta.unit}`,
                       chartMeta.label,
@@ -1013,85 +989,86 @@ export function HealthTrackerView() {
                     dataKey={chartMetric}
                     fill={chartMeta.color}
                     radius={[6, 6, 2, 2]}
-                    maxBarSize={chartRange === 'weekly' ? 42 : 18}
+                    maxBarSize={chartRange === 'weekly' ? 40 : 18}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#ECE8DF] pt-4 dark:border-[#2C2F40] sm:grid-cols-4">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
-                Water
-              </p>
-              <p className="mt-0.5 font-mono text-[16px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+          {/* Hairline-divided Range Totals */}
+          <div className="mt-5 -mx-5 -mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-b-[var(--radius-card)] border-t border-[var(--divider)] bg-[var(--divider)] sm:-mx-6 sm:-mb-6 sm:grid-cols-4">
+            <div className="bg-[var(--bg-surface)] px-5 py-3.5">
+              <p className="text-[12px] text-[var(--text-muted)]">Water total</p>
+              <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
                 {rangeStats.totalWater} cups
               </p>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
-                Avg sleep
-              </p>
-              <p className="mt-0.5 font-mono text-[16px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <div className="bg-[var(--bg-surface)] px-5 py-3.5">
+              <p className="text-[12px] text-[var(--text-muted)]">Avg sleep</p>
+              <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
                 {rangeStats.sleepLoggedDays > 0 ? `${rangeStats.avgSleep.toFixed(1)} hrs` : '—'}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
-                Exercise
-              </p>
-              <p className="mt-0.5 font-mono text-[16px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <div className="bg-[var(--bg-surface)] px-5 py-3.5">
+              <p className="text-[12px] text-[var(--text-muted)]">Exercise</p>
+              <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
                 {rangeStats.totalExercise} min
               </p>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-[#7B758A] dark:text-[#8E89A3]">
-                Steps
-              </p>
-              <p className="mt-0.5 font-mono text-[16px] font-semibold tabular-nums text-[#1E1B2E] dark:text-[#F2F0F7]">
+            <div className="bg-[var(--bg-surface)] px-5 py-3.5">
+              <p className="text-[12px] text-[var(--text-muted)]">Steps total</p>
+              <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
                 {rangeStats.totalSteps.toLocaleString()}
               </p>
             </div>
           </div>
         </Card>
 
-        {/* Workout Log Card (synced with public.workouts) */}
-        <Card className="lg:col-span-5">
+        {/* Workout History Card */}
+        <Card className="flex flex-col lg:col-span-5">
           <CardHeader
-            title="Workout tracker"
-            subtitle={`${workoutsForSelectedDate.length} workout${workoutsForSelectedDate.length === 1 ? '' : 's'} · ${selectedDateWorkoutMinutes} min on ${relativeTag ?? formatReadableDate(selectedDate, false)}`}
+            title="Workouts"
+            subtitle={`${workoutsForSelectedDate.length} session${workoutsForSelectedDate.length === 1 ? '' : 's'} · ${selectedDateWorkoutMinutes} min on ${relativeTag ?? formatReadableDate(selectedDate, false)}`}
             action={
               <button
                 type="button"
                 onClick={openNewWorkout}
-                className="flex items-center gap-1 rounded-xl bg-[#FAE8EF] px-3 py-1.5 text-[12px] font-medium text-[#A13E65] hover:opacity-90 dark:bg-[#382330] dark:text-[#F4B8CE] whitespace-nowrap"
+                className="planner-btn planner-btn-secondary py-1.5 px-3"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add
+                Log
               </button>
             }
           />
 
-          <div className="mb-4 inline-flex rounded-xl bg-[#F2F0EA] p-1 dark:bg-[#242736]">
+          <div
+            className="mb-4 inline-flex w-fit rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1"
+            role="tablist"
+            aria-label="Filter workout history"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={workoutFilter === 'date'}
               onClick={() => setWorkoutFilter('date')}
-              className={`rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-[var(--radius-sm)] px-3 py-1 text-[12px] font-medium transition-colors whitespace-nowrap tabular-nums ${
                 workoutFilter === 'date'
-                  ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
-                  : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {relativeTag ?? formatReadableDate(selectedDate, false)} ({workoutsForSelectedDate.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={workoutFilter === 'all'}
               onClick={() => setWorkoutFilter('all')}
-              className={`rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-[var(--radius-sm)] px-3 py-1 text-[12px] font-medium transition-colors whitespace-nowrap tabular-nums ${
                 workoutFilter === 'all'
-                  ? 'bg-white text-[#1E1B2E] shadow-xs dark:bg-[#1C1E2A] dark:text-[#F2F0F7]'
-                  : 'text-[#5B556B] hover:text-[#1E1B2E] dark:text-[#B8B3C8]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               All history ({state.workouts.length})
@@ -1099,18 +1076,22 @@ export function HealthTrackerView() {
           </div>
 
           {displayedWorkouts.length === 0 ? (
-            <EmptyState
-              title={
-                workoutFilter === 'date'
-                  ? `No workouts on ${formatReadableDate(selectedDate, false)}`
-                  : 'No workouts logged yet'
-              }
-              description="Record walks, runs, strength sessions, or stretches synced safely to your account."
-              actionLabel="Log workout"
-              onAction={openNewWorkout}
-            />
+            <div className="flex flex-1 items-center justify-center">
+              <EmptyState
+                compact
+                title={
+                  workoutFilter === 'date'
+                    ? `No workouts on ${formatReadableDate(selectedDate, false)}`
+                    : 'No workouts logged yet'
+                }
+                description="Record walks, runs, strength sessions, or stretches to track your movement."
+                actionLabel="Log workout"
+                onAction={openNewWorkout}
+                actionVariant="secondary"
+              />
+            </div>
           ) : (
-            <ul className="max-h-[340px] divide-y divide-[#ECE8DF] overflow-y-auto pr-1 dark:divide-[#2C2F40]">
+            <ul className="max-h-[348px] divide-y divide-[var(--divider)] overflow-y-auto pr-1">
               {displayedWorkouts.map((w) => {
                 const displayName = w.name && w.name.trim() ? w.name : w.type;
                 return (
@@ -1119,22 +1100,32 @@ export function HealthTrackerView() {
                     className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Activity className="h-3.5 w-3.5 shrink-0 text-[#C95F86]" />
-                        <p className="truncate text-[14px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-                          {displayName}
-                        </p>
-                        {displayName !== w.type && (
-                          <span className="rounded-md bg-[#F2F0EA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#5B556B] dark:bg-[#242736] dark:text-[#B8B3C8]">
-                            {w.type}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[#7B758A] dark:text-[#8E89A3]">
-                        {formatReadableDate(w.date, false)} · {w.durationMinutes} min · {w.intensity}
+                      <p className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                        {displayName}
                       </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[var(--text-muted)]">
+                        {displayName !== w.type && (
+                          <>
+                            <span>{w.type}</span>
+                            <span className="text-[var(--text-separator)]" aria-hidden="true">
+                              ·
+                            </span>
+                          </>
+                        )}
+                        <span className="font-mono tabular-nums">
+                          {formatReadableDate(w.date, false)}
+                        </span>
+                        <span className="text-[var(--text-separator)]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono tabular-nums">{w.durationMinutes} min</span>
+                        <span className="text-[var(--text-separator)]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span>{w.intensity}</span>
+                      </div>
                       {w.notes && (
-                        <p className="mt-1 text-[12px] text-[#5B556B] dark:text-[#B8B3C8]">
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
                           {w.notes}
                         </p>
                       )}
@@ -1149,16 +1140,16 @@ export function HealthTrackerView() {
                               deleteWorkout(w.id);
                               setDeletingWorkoutId(null);
                             }}
-                            className="rounded-lg bg-[#A13E65] px-2 py-1 text-[11px] font-medium text-white"
+                            className="rounded-[var(--radius-sm)] bg-[var(--semantic-danger)] px-2.5 py-1 text-[11.5px] font-medium text-white transition-opacity hover:opacity-90"
                           >
                             Delete
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeletingWorkoutId(null)}
-                            className="rounded-lg px-1.5 py-1 text-[11px] text-[#7B758A] hover:bg-[#F2F0EA] dark:hover:bg-[#242736]"
+                            className="rounded-[var(--radius-sm)] px-2 py-1 text-[11.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                           >
-                            No
+                            Cancel
                           </button>
                         </div>
                       ) : (
@@ -1167,7 +1158,7 @@ export function HealthTrackerView() {
                             type="button"
                             onClick={() => openEditWorkout(w)}
                             aria-label={`Edit ${displayName}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#F2F0EA] hover:text-[#1E1B2E] dark:hover:bg-[#242736] dark:hover:text-[#F2F0F7]"
+                            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -1175,7 +1166,7 @@ export function HealthTrackerView() {
                             type="button"
                             onClick={() => setDeletingWorkoutId(w.id)}
                             aria-label={`Delete ${displayName}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7B758A] hover:bg-[#FAE8EF] hover:text-[#A13E65] dark:hover:bg-[#382330] dark:hover:text-[#F4B8CE]"
+                            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--semantic-danger-soft)] hover:text-[var(--semantic-danger-text)]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1190,212 +1181,196 @@ export function HealthTrackerView() {
         </Card>
       </div>
 
-      {/* Dedicated Workout Duration, Sleep & Water Progress Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader
-            title="Workout duration"
-            subtitle={`${rangeStats.totalWorkouts} session${rangeStats.totalWorkouts === 1 ? '' : 's'} · ${rangeStats.totalWorkoutMinutes} min`}
-          />
-          {!chartHasWorkoutData ? (
-            <div className="flex h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 text-center dark:border-[#2C2F40] dark:bg-[#181A24]">
-              <Dumbbell className="h-5 w-5 text-[#A39CB5] dark:text-[#66627A]" />
-              <p className="mt-2 text-[12.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-                No workouts in this range
-              </p>
-              <p className="mt-0.5 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
-                {chartWindowLabel}
-              </p>
-            </div>
-          ) : (
-            <div className="h-[200px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartSeries} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2C2F40' : '#ECE8DF'}
-                  />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    interval={chartRange === 'monthly' ? 4 : 0}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <Tooltip
-                    labelFormatter={(_, payload) => {
-                      const row = payload?.[0]?.payload;
-                      return row?.date
-                        ? `${formatReadableDate(row.date)} (${row.workoutCount} session${row.workoutCount === 1 ? '' : 's'})`
-                        : '';
-                    }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                      fontSize: 12,
-                    }}
-                    formatter={(val) => [`${Number(val)} min`, 'Workout duration']}
-                  />
-                  <Bar
-                    dataKey="workoutMinutes"
-                    fill={PASTEL_STYLES.pink.barHex}
-                    radius={[5, 5, 2, 2]}
-                    maxBarSize={chartRange === 'weekly' ? 32 : 14}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
+      {/* Unified Detailed Trends Panel (Workout duration, Sleep, Water) */}
+      <section className="planner-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--divider)] px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <h2 className="font-semibold text-[var(--text-primary)]">Detailed trends</h2>
+            <span className="text-[var(--text-separator)]" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-[var(--text-muted)]">{chartWindowLabel}</span>
+          </div>
+          <span className="font-mono text-[12px] tabular-nums text-[var(--text-secondary)]">
+            {rangeStats.totalWorkouts} session{rangeStats.totalWorkouts === 1 ? '' : 's'} ·{' '}
+            {rangeStats.totalWorkoutMinutes} min
+          </span>
+        </div>
 
-        <Card>
-          <CardHeader
-            title="Sleep progress"
-            subtitle={
-              rangeStats.sleepLoggedDays > 0
-                ? `Avg ${rangeStats.avgSleep.toFixed(1)} hrs · Goal ${h.sleepGoal} hrs`
-                : `Goal ${h.sleepGoal} hrs · ${chartWindowLabel}`
-            }
-          />
-          {!chartHasSleepData ? (
-            <div className="flex h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 text-center dark:border-[#2C2F40] dark:bg-[#181A24]">
-              <Moon className="h-5 w-5 text-[#A39CB5] dark:text-[#66627A]" />
-              <p className="mt-2 text-[12.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-                No sleep logged in this range
-              </p>
-              <p className="mt-0.5 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
-                {chartWindowLabel}
+        <div className="grid grid-cols-1 gap-px bg-[var(--divider)] lg:grid-cols-3">
+          {/* Workout Duration Trend */}
+          <div className="bg-[var(--bg-surface)] p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                Workout duration
+              </h3>
+              <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                {rangeStats.totalWorkouts} session{rangeStats.totalWorkouts === 1 ? '' : 's'} ·{' '}
+                {rangeStats.totalWorkoutMinutes} min
               </p>
             </div>
-          ) : (
-            <div className="h-[200px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2C2F40' : '#ECE8DF'}
-                  />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    interval={chartRange === 'monthly' ? 4 : 0}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <ReferenceLine
-                    y={h.sleepGoal}
-                    stroke={isDark ? '#5C5482' : '#C3B6EE'}
-                    strokeDasharray="4 4"
-                  />
-                  <Tooltip
-                    labelFormatter={(_, payload) => {
-                      const iso = payload?.[0]?.payload?.date;
-                      return iso ? formatReadableDate(iso) : '';
-                    }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                      fontSize: 12,
-                    }}
-                    formatter={(val) => [`${Number(val)} hrs`, 'Sleep']}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="sleepHours"
-                    stroke={PASTEL_STYLES.lavender.barHex}
-                    strokeWidth={2.5}
-                    dot={{ r: chartRange === 'weekly' ? 3.5 : 2 }}
-                    activeDot={{ r: 5 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
+            {!chartHasWorkoutData ? (
+              <div className="flex h-[196px] items-center justify-center">
+                <EmptyState
+                  compact
+                  title="No workouts in this range"
+                  description={chartWindowLabel}
+                />
+              </div>
+            ) : (
+              <div className="h-[196px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartSeries} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      interval={chartRange === 'monthly' ? 4 : 0}
+                      tick={axisTick}
+                    />
+                    <YAxis axisLine={false} tickLine={false} tick={axisTick} />
+                    <Tooltip
+                      cursor={barCursor}
+                      labelFormatter={(_, payload) => {
+                        const row = payload?.[0]?.payload;
+                        return row?.date
+                          ? `${formatReadableDate(row.date)} (${row.workoutCount} session${row.workoutCount === 1 ? '' : 's'})`
+                          : '';
+                      }}
+                      contentStyle={tooltipStyle}
+                      formatter={(val) => [`${Number(val)} min`, 'Workout duration']}
+                    />
+                    <Bar
+                      dataKey="workoutMinutes"
+                      fill={PASTEL_STYLES.pink.barHex}
+                      radius={[5, 5, 2, 2]}
+                      maxBarSize={chartRange === 'weekly' ? 32 : 14}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
 
-        <Card>
-          <CardHeader
-            title="Water progress"
-            subtitle={`Total ${rangeStats.totalWater} cups · Goal ${h.waterGoal}/day`}
-          />
-          {!chartHasWaterData ? (
-            <div className="flex h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E6E2D8] bg-[#FAF9F6] px-4 text-center dark:border-[#2C2F40] dark:bg-[#181A24]">
-              <Droplets className="h-5 w-5 text-[#A39CB5] dark:text-[#66627A]" />
-              <p className="mt-2 text-[12.5px] font-medium text-[#1E1B2E] dark:text-[#F2F0F7]">
-                No water intake in this range
-              </p>
-              <p className="mt-0.5 text-[11.5px] text-[#7B758A] dark:text-[#8E89A3]">
-                {chartWindowLabel}
+          {/* Sleep Progress Trend */}
+          <div className="bg-[var(--bg-surface)] p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                Sleep progress
+              </h3>
+              <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                {rangeStats.sleepLoggedDays > 0
+                  ? `Avg ${rangeStats.avgSleep.toFixed(1)} hrs · Goal ${h.sleepGoal} hrs`
+                  : `Goal ${h.sleepGoal} hrs/night`}
               </p>
             </div>
-          ) : (
-            <div className="h-[200px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke={isDark ? '#2C2F40' : '#ECE8DF'}
-                  />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    interval={chartRange === 'monthly' ? 4 : 0}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: isDark ? '#8E89A3' : '#7B758A', fontSize: 11 }}
-                  />
-                  <ReferenceLine
-                    y={h.waterGoal}
-                    stroke={isDark ? '#3D6285' : '#9CC4E8'}
-                    strokeDasharray="4 4"
-                  />
-                  <Tooltip
-                    labelFormatter={(_, payload) => {
-                      const iso = payload?.[0]?.payload?.date;
-                      return iso ? formatReadableDate(iso) : '';
-                    }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: `1px solid ${isDark ? '#2C2F40' : '#E6E2D8'}`,
-                      backgroundColor: isDark ? '#1C1E2A' : '#FFFFFF',
-                      color: isDark ? '#F2F0F7' : '#1E1B2E',
-                      fontSize: 12,
-                    }}
-                    formatter={(val) => [`${Number(val)} cups`, 'Water']}
-                  />
-                  <Bar
-                    dataKey="waterCups"
-                    fill={PASTEL_STYLES.sky.barHex}
-                    radius={[5, 5, 2, 2]}
-                    maxBarSize={chartRange === 'weekly' ? 32 : 14}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+            {!chartHasSleepData ? (
+              <div className="flex h-[196px] items-center justify-center">
+                <EmptyState
+                  compact
+                  title="No sleep logged in this range"
+                  description={chartWindowLabel}
+                />
+              </div>
+            ) : (
+              <div className="h-[196px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      interval={chartRange === 'monthly' ? 4 : 0}
+                      tick={axisTick}
+                    />
+                    <YAxis axisLine={false} tickLine={false} tick={axisTick} />
+                    <ReferenceLine
+                      y={h.sleepGoal}
+                      stroke={isDark ? '#5C5482' : '#C3B6EE'}
+                      strokeDasharray="4 4"
+                    />
+                    <Tooltip
+                      labelFormatter={(_, payload) => {
+                        const iso = payload?.[0]?.payload?.date;
+                        return iso ? formatReadableDate(iso) : '';
+                      }}
+                      contentStyle={tooltipStyle}
+                      formatter={(val) => [`${Number(val)} hrs`, 'Sleep']}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="sleepHours"
+                      stroke={PASTEL_STYLES.lavender.barHex}
+                      strokeWidth={2.5}
+                      dot={{ r: chartRange === 'weekly' ? 3.5 : 2 }}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+
+          {/* Water Progress Trend */}
+          <div className="bg-[var(--bg-surface)] p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                Water progress
+              </h3>
+              <p className="mt-0.5 font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                Total {rangeStats.totalWater} cups · Goal {h.waterGoal}/day
+              </p>
             </div>
-          )}
-        </Card>
-      </div>
+            {!chartHasWaterData ? (
+              <div className="flex h-[196px] items-center justify-center">
+                <EmptyState
+                  compact
+                  title="No water logged in this range"
+                  description={chartWindowLabel}
+                />
+              </div>
+            ) : (
+              <div className="h-[196px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      interval={chartRange === 'monthly' ? 4 : 0}
+                      tick={axisTick}
+                    />
+                    <YAxis axisLine={false} tickLine={false} tick={axisTick} />
+                    <ReferenceLine
+                      y={h.waterGoal}
+                      stroke={isDark ? '#3D6285' : '#9CC4E8'}
+                      strokeDasharray="4 4"
+                    />
+                    <Tooltip
+                      cursor={barCursor}
+                      labelFormatter={(_, payload) => {
+                        const iso = payload?.[0]?.payload?.date;
+                        return iso ? formatReadableDate(iso) : '';
+                      }}
+                      contentStyle={tooltipStyle}
+                      formatter={(val) => [`${Number(val)} cups`, 'Water']}
+                    />
+                    <Bar
+                      dataKey="waterCups"
+                      fill={PASTEL_STYLES.sky.barHex}
+                      radius={[5, 5, 2, 2]}
+                      maxBarSize={chartRange === 'weekly' ? 32 : 14}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Add / Edit Workout Modal */}
       <Modal
@@ -1405,116 +1380,171 @@ export function HealthTrackerView() {
       >
         <form onSubmit={handleSaveWorkout} className="space-y-4">
           {wError && (
-            <p className="rounded-xl border border-[#F2D0DE] bg-[#FAE8EF] px-3 py-2 text-[12px] text-[#A13E65] dark:border-[#4F3143] dark:bg-[#382330] dark:text-[#F4B8CE]">
+            <p
+              role="alert"
+              className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--semantic-danger-border)] bg-[var(--semantic-danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--semantic-danger-text)]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
               {wError}
             </p>
           )}
+
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="workout-name"
+              className="block text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Workout name
             </label>
             <input
+              id="workout-name"
               type="text"
               value={wName}
               onChange={(e) => setWName(e.target.value)}
               placeholder="e.g., Morning Park Walk"
-              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1.5"
             />
           </div>
+
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="workout-type"
+              className="block text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Workout type
             </label>
             <input
+              id="workout-type"
               type="text"
               value={wType}
               onChange={(e) => setWType(e.target.value)}
               placeholder="e.g., Brisk Walk, Pilates, Strength"
               list="workout-type-suggestions"
-              className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[14px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1.5"
             />
             <datalist id="workout-type-suggestions">
               {WORKOUT_TYPES.map((t) => (
                 <option key={t} value={t} />
               ))}
             </datalist>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {QUICK_WORKOUT_TYPES.map((preset) => {
+                const active = wType === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setWType(preset)}
+                    className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--accent-brand-soft)] text-[var(--accent-brand-text)]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              <label
+                htmlFor="workout-date"
+                className="block text-[12.5px] font-medium text-[var(--text-secondary)]"
+              >
                 Date
               </label>
               <input
+                id="workout-date"
                 type="date"
                 value={wDate}
                 onChange={(e) => setWDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                className="planner-input mt-1.5 font-mono text-[13px] tabular-nums"
               />
             </div>
             <div>
-              <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+              <label
+                htmlFor="workout-duration"
+                className="block text-[12.5px] font-medium text-[var(--text-secondary)]"
+              >
                 Duration (min)
               </label>
               <input
+                id="workout-duration"
                 type="number"
                 min="1"
                 max="1440"
                 value={wDuration}
                 onChange={(e) => setWDuration(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 font-mono text-[13px] tabular-nums text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+                className="planner-input mt-1.5 font-mono text-[13px] tabular-nums"
               />
             </div>
           </div>
+
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <span className="block text-[12.5px] font-medium text-[var(--text-secondary)]">
               Intensity
-            </label>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
-              {INTENSITIES.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  onClick={() => setWIntensity(level)}
-                  className={`rounded-xl border py-2 text-[13px] font-medium transition-colors ${
-                    wIntensity === level
-                      ? 'border-[#DDD5F5] bg-[#EFEBF9] text-[#5A42A8] dark:border-[#3D3560] dark:bg-[#2A2542] dark:text-[#CFC3FA]'
-                      : 'border-[#E6E2D8] text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]'
-                  }`}
-                >
-                  {level}
-                </button>
-              ))}
+            </span>
+            <div
+              className="mt-1.5 grid grid-cols-3 gap-1 rounded-[var(--radius-md)] bg-[var(--bg-subtle)] p-1"
+              role="radiogroup"
+              aria-label="Workout intensity"
+            >
+              {INTENSITIES.map((level) => {
+                const active = wIntensity === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setWIntensity(level)}
+                    className={`rounded-[var(--radius-sm)] py-2 text-[13px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {level}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
           <div>
-            <label className="text-[12px] font-medium text-[#5B556B] dark:text-[#B8B3C8]">
+            <label
+              htmlFor="workout-notes"
+              className="block text-[12.5px] font-medium text-[var(--text-secondary)]"
+            >
               Notes (optional)
             </label>
             <textarea
+              id="workout-notes"
               rows={2}
               value={wNotes}
               onChange={(e) => setWNotes(e.target.value)}
               placeholder="How did the session feel?"
-              className="mt-1 w-full resize-none rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-2 text-[13px] text-[#1E1B2E] outline-none focus:border-[#735BC4] dark:border-[#2C2F40] dark:bg-[#13141B] dark:text-[#F2F0F7]"
+              className="planner-input mt-1.5 resize-none"
             />
           </div>
-          <div className="flex items-center justify-end gap-2 pt-2">
+
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--divider)] pt-4">
             <button
               type="button"
               onClick={() => setWorkoutModalOpen(false)}
-              className="rounded-xl border border-[#E6E2D8] px-4 py-2 text-[13px] font-medium text-[#5B556B] hover:bg-[#F2F0EA] dark:border-[#2C2F40] dark:text-[#B8B3C8] dark:hover:bg-[#242736]"
+              className="planner-btn planner-btn-secondary"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[#735BC4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#6149B0]"
-            >
+            <button type="submit" className="planner-btn planner-btn-primary">
               {editingWorkout ? 'Save workout' : 'Log workout'}
             </button>
           </div>
         </form>
       </Modal>
-    </div>
+    </PageContainer>
   );
 }
